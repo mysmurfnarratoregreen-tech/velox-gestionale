@@ -496,8 +496,8 @@ function exportResponseCsv(){
  const rows=[...cloudResponseRows].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.eventName).localeCompare(String(b.eventName))||String(a.stewardName).localeCompare(String(b.stewardName)));
  if(!rows.length)return msg("Non ci sono esiti da esportare");
  const accepted=rows.filter(r=>r.status==="ACCETTATA").length,declined=rows.filter(r=>r.status==="RIFIUTATA").length,pending=rows.filter(r=>r.status==="IN ATTESA").length;
- const headers=["Evento","Luogo","Data evento","Ora","Steward","Telefono","Esito","Risposta ricevuta il"];
- const data=rows.map(r=>[r.eventName,r.venue,r.date,r.time,r.stewardName,r.phone,r.status,r.answeredAt]);
+ const headers=["Evento","Luogo","Data evento","Ora","Nome e cognome operatore","Telefono","Esito","Risposta ricevuta il"];
+ const data=rows.map(r=>[r.eventName,r.venue,r.date,r.time,r.stewardName||r.operatorName||r.name||"Nominativo non disponibile",r.phone,r.status,r.answeredAt]);
  downloadExcel("VELOX_Convocazioni.xls",[
   excelSheet("Riepilogo",["Indicatore","Totale"],[["Convocazioni totali",rows.length],["Accettate",accepted],["Rifiutate",declined],["In attesa",pending]]),
   excelSheet("Convocazioni",headers,data)
@@ -532,7 +532,7 @@ async function loadCloudResponses(){
   for(const x of received.filter(x=>!matched.has(x)))rows.push({eventName:x.event_name||"",venue:x.venue||"",date:x.event_date||"",time:x.event_time||"",stewardName:x.steward_name||"",phone:"",status:x.answer==="SI"?"ACCETTATA":"RIFIUTATA",answeredAt:new Date(x.answered_at).toLocaleString("it-IT")});
   cloudResponseRows=rows;const accepted=rows.filter(x=>x.status==="ACCETTATA").length,declined=rows.filter(x=>x.status==="RIFIUTATA").length,pending=rows.filter(x=>x.status==="IN ATTESA").length;
   const body=rows.length?rows.map(x=>`<tr><td>${esc(x.eventName)}</td><td>${esc(x.date)}</td><td>${esc(x.stewardName)}</td><td><strong style="color:${x.status==="ACCETTATA"?"#79d9a6":x.status==="RIFIUTATA"?"#ff9b9b":"#d6b66d"}">${x.status}</strong></td><td>${esc(x.answeredAt)}</td></tr>`).join(""):'<tr><td colspan="5">Nessuna convocazione o risposta presente.</td></tr>';
-  document.getElementById("app").innerHTML=title("Esiti convocazioni","Situazione aggiornata dal server VELOX: accettate, rifiutate e in attesa.")+`<div class="cards"><div class="card"><strong>${accepted}</strong><br>Accettate</div><div class="card"><strong>${declined}</strong><br>Rifiutate</div><div class="card"><strong>${pending}</strong><br>In attesa</div></div><div class="panel"><button class="action" onclick="exportResponseCsv()">Esporta risultati in Excel</button> <button class="action" onclick="loadCloudResponses()">Aggiorna risultati</button><div class="tablewrap"><table><thead><tr><th>Evento</th><th>Data</th><th>Steward</th><th>Esito</th><th>Risposta ricevuta il</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+  document.getElementById("app").innerHTML=title("Esiti convocazioni","Situazione aggiornata dal server VELOX: accettate, rifiutate e in attesa.")+`<div class="cards"><div class="card"><strong>${accepted}</strong><br>Accettate</div><div class="card"><strong>${declined}</strong><br>Rifiutate</div><div class="card"><strong>${pending}</strong><br>In attesa</div></div><div class="panel"><button class="action" onclick="exportResponseCsv()">Esporta risultati in Excel</button> <button class="action" onclick="loadCloudResponses()">Aggiorna risultati</button><div class="tablewrap"><table><thead><tr><th>Evento</th><th>Data</th><th>Operatore</th><th>Esito</th><th>Risposta ricevuta il</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
  }catch(e){msg(e.message||"Errore nel recupero delle risposte");}
 }
 async function createDemoLink(){
