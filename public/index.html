@@ -352,12 +352,27 @@ async function loadCloudResponses(){
   document.getElementById("app").innerHTML=`<h2>Risposte steward ricevute</h2><p>Risposte sincronizzate dal server VELOX.</p><div class="panel" style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Steward</th><th>Evento</th><th>Data evento</th><th>Risposta</th><th>Ricevuta il</th></tr></thead><tbody>${body}</tbody></table><p style="margin-top:18px"><button class="action" onclick="render()">Torna al gestionale</button></p></div>`;
  }catch(e){msg(e.message||"Errore nel recupero delle risposte");}
 }
-function testNotification(){
- const link=responseLink({id:"test",name:"Prova notifica VELOX",venue:"Test",date:"—",time:"—"},{id:"test",first:"Responsabile",last:"prova"});
- const message=`VELOX SICUREZZA S.R.L. – SIMULAZIONE CONVOCAZIONE STEWARD\n\nCiao! Questa è una prova del sistema di notifiche VELOX.\nApri il link e seleziona SÌ o NO per testare la conferma disponibilità:\n${link}${responsibleFooter()}\n\nMessaggio dimostrativo.`;
- window.open(`https://wa.me/393514905422?text=${encodeURIComponent(message)}`,"_blank","noopener");
- msg("WhatsApp aperto sul numero di prova. Per inviare la simulazione premi Invia nella chat.");
+function sendResponsibleWhatsApp(){
+ const manuel=document.getElementById("waManuel")?.checked;
+ const michele=document.getElementById("waMichele")?.checked;
+ if(!manuel&&!michele)return msg("Seleziona almeno un responsabile");
+ const message=`VELOX SICUREZZA S.R.L. – MESSAGGIO DI PROVA\n\nCiao, questo è un messaggio di prova dal gestionale VELOX.\nI recapiti WhatsApp dei responsabili sono stati configurati correttamente.\n\nGrazie.`;
+ const recipients=[];
+ if(manuel)recipients.push({name:"Manuel",phone:"393349892107"});
+ if(michele)recipients.push({name:"Michele",phone:"393717859403"});
+ let i=0;
+ function openNext(){
+  if(i>=recipients.length)return;
+  const r=recipients[i++];
+  window.open(`https://wa.me/${r.phone}?text=${encodeURIComponent(message)}`,"_blank","noopener");
+  if(i<recipients.length){
+   msg("Chat di "+r.name+" aperta. Premi Invia; poi torna qui e premi OK per aprire la chat del secondo responsabile.");
+   if(confirm("Hai aperto la chat di "+r.name+". Dopo aver premuto Invia su WhatsApp, premi OK per aprire la chat successiva."))openNext();
+  }else msg("Chat WhatsApp di "+r.name+" aperta. Controlla il messaggio e premi Invia.");
+ }
+ openNext();
 }
+function testNotification(){sendResponsibleWhatsApp();}
 function eventWhatsApp(id){
  const ev=db.events.find(x=>x.id===id);if(!ev)return;
  const st=(ev.stewards||[]).map(id=>db.stewards.find(x=>x.id===id)).filter(Boolean);
@@ -414,7 +429,16 @@ function render(){
  db.stewards.map(x=>`<tr><td>${esc(x.first)} ${esc(x.last)}</td><td>${esc(x.phone)}</td><td>${esc(x.qualification)}</td><td><button class="action small" onclick="requestSteward('${x.id}')">Richiedi disponibilità WhatsApp</button> <button class="danger" onclick="remove('stewards','${x.id}')">Elimina</button></td></tr>`).join(""));
  if(page==="events"){
   document.getElementById("app").innerHTML=title("Eventi e convocazioni","Organizza eventi e invia link personali SÌ / NO per la conferma degli steward")+
-   `<div class="panel" style="border:1px solid var(--gold);margin:14px 0"><h3>Identità notifiche e recapiti responsabili</h3><p>Questi dati verranno inseriti in fondo a ogni messaggio WhatsApp di convocazione e richiesta disponibilità.</p><form id="notificationSettingsForm" onsubmit="event.preventDefault();saveNotificationSettings()"><div class="gridform">${field("Nome azienda / app","company","text",db.notificationSettings?.company||"VELOX SICUREZZA S.R.L.",true)}${field("Indirizzo pubblico del gestionale (URL) per i link steward","responseBaseUrl","url",db.notificationSettings?.responseBaseUrl||"")}<p class="form-hint">Inserisci qui l’indirizzo HTTPS del gestionale dopo averlo pubblicato online. Se lasci vuoto, il link userà l’indirizzo locale del file e non sarà raggiungibile dagli steward sui loro telefoni.</p>${field("Nome responsabile 1","responsible1","text",db.notificationSettings?.responsible1||"")}${field("Numero responsabile 1 (con prefisso, es. +39)","phone1","tel",db.notificationSettings?.phone1||"")}${field("Nome responsabile 2","responsible2","text",db.notificationSettings?.responsible2||"")}${field("Numero responsabile 2 (con prefisso, es. +39)","phone2","tel",db.notificationSettings?.phone2||"")}</div><button class="action" type="submit">Salva identità e recapiti</button></form><button class="action secondary" type="button" onclick="loadCloudResponses()">Visualizza risposte steward dal server</button><hr style="border-color:var(--line);margin:18px 0"><h3>Prova notifica sul tuo numero</h3><p>Numero destinatario di prova: <strong>351 490 5422</strong>.</p><button class="action" onclick="testNotification()">Invia prova su WhatsApp</button> <button class="action secondary" type="button" onclick="previewAvailabilityPage()">Apri pagina HTML dimostrativa SÌ / NO</button><p class="form-hint">Il link incluso nel messaggio apre questa stessa pagina HTML con i dati della prova e i pulsanti SÌ / NO. WhatsApp si apre con il testo pronto: per inviarlo davvero devi premere Invia nella chat.</p></div>`+
+   `<div class="panel" style="border:1px solid var(--gold);margin:14px 0"><h3>Identità notifiche e recapiti responsabili</h3><p>Questi dati verranno inseriti in fondo a ogni messaggio WhatsApp di convocazione e richiesta disponibilità.</p><form id="notificationSettingsForm" onsubmit="event.preventDefault();saveNotificationSettings()"><div class="gridform">${field("Nome azienda / app","company","text",db.notificationSettings?.company||"VELOX SICUREZZA S.R.L.",true)}${field("Indirizzo pubblico del gestionale (URL) per i link steward","responseBaseUrl","url",db.notificationSettings?.responseBaseUrl||"")}<p class="form-hint">Inserisci qui l’indirizzo HTTPS del gestionale dopo averlo pubblicato online. Se lasci vuoto, il link userà l’indirizzo locale del file e non sarà raggiungibile dagli steward sui loro telefoni.</p>${field("Nome responsabile 1","responsible1","text",db.notificationSettings?.responsible1||"")}${field("Numero responsabile 1 (con prefisso, es. +39)","phone1","tel",db.notificationSettings?.phone1||"")}${field("Nome responsabile 2","responsible2","text",db.notificationSettings?.responsible2||"")}${field("Numero responsabile 2 (con prefisso, es. +39)","phone2","tel",db.notificationSettings?.phone2||"")}</div><button class="action" type="submit">Salva identità e recapiti</button></form><button class="action secondary" type="button" onclick="loadCloudResponses()">Visualizza risposte steward dal server</button><hr style="border-color:var(--line);margin:18px 0"><h3>Invia messaggio WhatsApp ai responsabili</h3>
+<p>Seleziona uno o entrambi i destinatari. Per ciascuno si aprirà una chat WhatsApp con il messaggio già compilato: premi Invia nella chat.</p>
+<div style="display:flex;gap:18px;flex-wrap:wrap;margin:12px 0">
+<label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input id="waManuel" type="checkbox" checked style="width:auto;margin:0"> Manuel · 334 989 2107</label>
+<label style="display:flex;align-items:center;gap:8px;color:var(--ink)"><input id="waMichele" type="checkbox" checked style="width:auto;margin:0"> Michele · 371 785 9403</label>
+</div>
+<button class="action" type="button" onclick="sendResponsibleWhatsApp()">Apri WhatsApp per i responsabili selezionati</button>
+<p class="form-hint">Se selezioni entrambi, verranno aperte due chat separate, una per volta. Nessun messaggio viene inviato automaticamente.</p>
+<hr style="border-color:var(--line);margin:18px 0">
+<h3>Anteprima pagina SÌ / NO</h3><p>Numero destinatario di prova: <strong>351 490 5422</strong>.</p><button class="action" onclick="testNotification()">Invia prova su WhatsApp</button> <button class="action secondary" type="button" onclick="previewAvailabilityPage()">Apri pagina HTML dimostrativa SÌ / NO</button><p class="form-hint">Il link incluso nel messaggio apre questa stessa pagina HTML con i dati della prova e i pulsanti SÌ / NO. WhatsApp si apre con il testo pronto: per inviarlo davvero devi premere Invia nella chat.</p></div>`+
    btn("+ Aggiungi",`addForm('events')`)+
    table(["Evento","Luogo","Data","Ora","Steward","Azioni"],db.events.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.venue)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${(x.stewards||[]).map(id=>{const a=db.stewards.find(s=>s.id===id);return a?esc(a.first+" "+a.last):""}).join(", ")}</td><td><button class="action small" onclick="eventWhatsApp('${x.id}')">Apri convocazione WhatsApp</button> <button class="danger" onclick="remove('events','${x.id}')">Elimina</button></td></tr>`).join(""));
   return;
