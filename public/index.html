@@ -589,8 +589,8 @@ Apri il collegamento, seleziona il tuo nome, inserisci le ultime 4 cifre del tel
 ❌ NO, NON CONFERMO LA PRESENZA
 
 Ogni steward deve inviare la propria risposta una sola volta.${responsibleFooter()}`;
-  try{await navigator.clipboard.writeText(message);msg("Link unico e messaggio copiati. Incollali nel gruppo WhatsApp degli steward.");}
-  catch(e){window.prompt("Copia questo messaggio e condividilo nel gruppo WhatsApp:",message);}
+  try{await navigator.clipboard.writeText(message);msg("Link unico e messaggio copiati. Incollali manualmente nella chat o nel gruppo WhatsApp che preferisci.");}
+  catch(e){window.prompt("Copia questo messaggio e incollalo manualmente nella chat o nel gruppo WhatsApp che preferisci:",message);}
  }catch(e){msg(e.message||"Errore nella creazione della convocazione multipla");}
 }
 async function eventWhatsApp(id){return createGroupInvitation(id);}
