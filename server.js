@@ -43,6 +43,13 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS group_invites (
+      code TEXT PRIMARY KEY,
+      payload JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 }
 
 
@@ -61,16 +68,61 @@ app.post("/api/short-links", async (req, res) => {
   }
 });
 
+app.post("/api/group-links", async (req, res) => {
+  try {
+    const p = req.body || {};
+    if (!p.eventName || !Array.isArray(p.stewards) || !p.stewards.length) return res.status(400).json({ error: "Evento o elenco steward non valido" });
+    const roster = p.stewards.filter(s => s && s.id && s.name && String(s.phone || "").replace(/\D/g, "").length >= 4)
+      .map(s => ({ id: String(s.id).slice(0,120), name: String(s.name).slice(0,200),
+        phoneSuffix: crypto.createHash("sha256").update(String(s.phone).replace(/\D/g, "").slice(-4)).digest("hex") }));
+    if (!roster.length || roster.length !== p.stewards.length) return res.status(400).json({ error: "Ogni steward deve avere nome e telefono valido" });
+    const code = crypto.randomBytes(12).toString("base64url");
+    const payload = { eventId: String(p.eventId || "").slice(0,120), eventName: String(p.eventName).slice(0,250),
+      venue: String(p.venue || "").slice(0,250), address: String(p.address || "").slice(0,500),
+      date: String(p.date || "").slice(0,80), time: String(p.time || "").slice(0,80), stewards: roster };
+    await pool.query("INSERT INTO group_invites (code, payload) VALUES ($1, $2)", [code, payload]);
+    res.status(201).json({ url: `${req.protocol}://${req.get("host")}/r/${code}` });
+  } catch (err) { console.error("Errore creazione convocazione multipla:", err); res.status(500).json({ error: "Impossibile creare il link unico" }); }
+});
+
+app.post("/api/group-responses", async (req, res) => {
+  try {
+    const p = req.body || {};
+    if (!p.code || !p.stewardId || !/^\d{4}$/.test(String(p.last4 || "")) || !["SI","NO"].includes(p.answer)) return res.status(400).json({ error: "Completa nome, ultime 4 cifre e risposta" });
+    const invite = await pool.query("SELECT payload FROM group_invites WHERE code = $1", [p.code]);
+    if (!invite.rowCount) return res.status(404).json({ error: "Convocazione non trovata" });
+    const data = invite.rows[0].payload;
+    const steward = (data.stewards || []).find(s => s.id === String(p.stewardId));
+    if (!steward) return res.status(403).json({ error: "Nominativo non presente tra i convocati" });
+    const suffixHash = crypto.createHash("sha256").update(String(p.last4)).digest("hex");
+    const expected = Buffer.from(steward.phoneSuffix, "hex"), supplied = Buffer.from(suffixHash, "hex");
+    if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.status(403).json({ error: "Le ultime 4 cifre del telefono non corrispondono" });
+    const tokenHash = crypto.createHash("sha256").update(`${p.code}:${steward.id}`).digest("hex");
+    const result = await pool.query(`INSERT INTO steward_responses
+      (token_hash,event_id,event_name,venue,address,event_date,event_time,steward_id,steward_name,answer)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (token_hash) DO NOTHING RETURNING id`,
+      [tokenHash,data.eventId||null,data.eventName,data.venue,data.address,data.date,data.time,steward.id,steward.name,p.answer]);
+    if (!result.rowCount) return res.status(409).json({ error: "Hai già inviato una risposta per questo evento" });
+    res.status(201).json({ ok: true });
+  } catch (err) { console.error("Errore risposta convocazione multipla:", err); res.status(500).json({ error: "Errore durante il salvataggio della risposta" }); }
+});
+
 app.get("/r/:code", async (req, res) => {
   try {
-    const result = await pool.query("SELECT payload FROM short_links WHERE code = $1", [req.params.code]);
-    if (!result.rowCount) return res.status(404).send("Collegamento VELOX non trovato o non valido.");
-    const encoded = Buffer.from(JSON.stringify(result.rows[0].payload), "utf8").toString("base64url");
+    const group = await pool.query("SELECT payload FROM group_invites WHERE code = $1", [req.params.code]);
+    let payload;
+    if (group.rowCount) {
+      const p = group.rows[0].payload;
+      payload = { group:true, code:req.params.code, eventId:p.eventId, eventName:p.eventName, venue:p.venue,
+        address:p.address, date:p.date, time:p.time, stewards:(p.stewards||[]).map(s=>({id:s.id,name:s.name})) };
+    } else {
+      const result = await pool.query("SELECT payload FROM short_links WHERE code = $1", [req.params.code]);
+      if (!result.rowCount) return res.status(404).send("Collegamento VELOX non trovato o non valido.");
+      payload = result.rows[0].payload;
+    }
+    const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
     return res.redirect(302, `/#risposta=${encodeURIComponent(encoded)}`);
-  } catch (err) {
-    console.error("Errore apertura link breve:", err);
-    return res.status(500).send("Errore durante l'apertura del collegamento VELOX.");
-  }
+  } catch (err) { console.error("Errore apertura link breve:", err); res.status(500).send("Errore durante l'apertura del collegamento VELOX."); }
 });
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "VELOX" }));
