@@ -318,7 +318,7 @@ async function requestSteward(id){
  const phone=(st.phone||"").replace(/\D/g,"");
  const international=phone.startsWith("39")?phone:"39"+phone.replace(/^0/,"");
  let link;try{link=await createShortLink({name:"Richiesta disponibilità da VELOX",venue:"Da comunicare",date:"Da comunicare",time:"Da comunicare"},st);}catch(e){return msg(e.message||"Errore creazione link breve");}
- const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first}, apri il link e seleziona SÌ o NO per comunicarci la tua disponibilità:\n${link}${responsibleFooter()}\n\nGrazie.`;
+ const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first},\n\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE:\n${link}\n\nNella pagina VELOX potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nLa tua risposta verrà registrata nel gestionale.\n\nGrazie.${responsibleFooter()}`;
  window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp aperta: controlla il destinatario e premi Invia per spedire la richiesta.");
 }
@@ -384,13 +384,13 @@ function copyDemoLink(){
  try{document.execCommand("copy");msg("Link dimostrativo copiato");}
  catch(e){msg("Seleziona il link e copialo manualmente");}
 }
-async function whatsappResponsible(who){
+async async function whatsappResponsible(who){
  const recipients={Manuel:{phone:"393349892107",name:"Manuel"},Michele:{phone:"393717859403",name:"Michele"}};
  const r=recipients[who];if(!r)return;
  let link=document.getElementById("demoPublicLink")?.value||"";
  if(!link)link=await createDemoLink();
  if(!link)return;
- const message=`VELOX SICUREZZA S.R.L. – LINK DIMOSTRATIVO\n\nCiao ${r.name}, questo è il collegamento dimostrativo VELOX. Aprilo dal telefono per visualizzare la pagina di conferma disponibilità SÌ / NO:\n${link}\n\nMessaggio di prova.`;
+ const message=`VELOX SICUREZZA S.R.L. – LINK DIMOSTRATIVO\n\nCiao ${r.name}, ricevi la convocazione VELOX. Clicca qui per visualizzare la convocazione e comunicare la tua risposta:\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE 👇\n${link}\n\nNella schermata che si aprirà potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nMessaggio dimostrativo.`;
  window.open(`https://wa.me/${r.phone}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp di "+r.name+" aperta. Per inviare il link premi Invia.");
 }
@@ -402,7 +402,7 @@ async function eventWhatsApp(id){
  if(!st.length)return msg("Nessuno steward associato a questo evento");
  const first=st[0];const phone=(first.phone||"").replace(/\D/g,"");const international=phone.startsWith("39")?phone:"39"+phone;
  let link;try{link=await createShortLink(ev,first);}catch(e){return msg(e.message||"Errore creazione link breve");}
- const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE UFFICIALE\nEvento: ${ev.name}\nLuogo: ${ev.venue}\nIndirizzo: ${ev.address||"Da comunicare"}\nData: ${ev.date}\nConvocazione: ${ev.time}\n\nAPRI IL LINK E SELEZIONA SÌ O NO PER CONFERMARE LA DISPONIBILITÀ:\n${link}${responsibleFooter()}`;
+ const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE UFFICIALE\nEvento: ${ev.name}\nLuogo: ${ev.venue}\nIndirizzo: ${ev.address||"Da comunicare"}\nData: ${ev.date}\nConvocazione: ${ev.time}\n\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE:\n${link}\n\nDopo aver aperto il collegamento, seleziona una delle due opzioni:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nLa tua risposta verrà registrata nel gestionale VELOX.${responsibleFooter()}`;
  window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp aperta per il primo steward selezionato. Invio da confermare manualmente.");
 }
