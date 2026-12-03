@@ -295,7 +295,7 @@ function addForm(type){
  field("Uscita","end","time")
  ]],
  stewards:["Nuovo steward",[field("Nome","first","text","",true),field("Cognome","last","text","",true),field("Telefono WhatsApp","phone","tel","",true),field("Email","email","email"),field("Qualifica","qualification","text","Steward")]],
- events:["Nuovo evento / partita",[field("Nome evento","name","text","",true),field("Luogo / stadio","venue","text","",true),field("Indirizzo","address"),field("Data","date","date","",true),field("Orario convocazione","time","time","",true),`<label>Steward da convocare</label><select name="stewards" multiple size="5">${db.stewards.map(x=>`<option value="${x.id}">${esc(x.first)} ${esc(x.last)} · ${esc(x.phone)}</option>`).join("")}</select><div class="form-hint">Tieni premuto CTRL (Windows) o CMD (Mac) per selezionare più steward.</div>`]]
+ events:["Nuovo evento / partita",[field("Nome evento","name","text","",true),field("Luogo / stadio","venue","text","",true),field("Indirizzo evento (necessario per Google Maps)","address","text","",true),field("Data","date","date","",true),field("Orario convocazione","time","time","",true),`<label>Steward da convocare</label><select name="stewards" multiple size="5">${db.stewards.map(x=>`<option value="${x.id}">${esc(x.first)} ${esc(x.last)} · ${esc(x.phone)}</option>`).join("")}</select><div class="form-hint">Tieni premuto CTRL (Windows) o CMD (Mac) per selezionare più steward.</div>`]]
  };
  const f=forms[type];
  document.getElementById("app").innerHTML=
@@ -428,7 +428,7 @@ function renderReplyScreen(){
  const p=replyPayload();if(!p)return false;
  document.getElementById("nav").style.display="none";document.querySelector("header").style.display="none";document.querySelector("footer").style.display="none";
  const identity=p.group?`<div class="reply-meta"><label for="groupSteward">Seleziona il tuo nome</label><select id="groupSteward"><option value="">-- Scegli il tuo nominativo --</option>${(p.stewards||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select><label for="groupLast4">Ultime 4 cifre del tuo telefono</label><input id="groupLast4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Es. 2107"></div>`:`<div class="reply-meta"><p><strong>Steward:</strong> ${esc(p.stewardName)}</p></div>`;
- document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p><p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div>${identity}<p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
+ document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p>${p.address&&p.address!=="—"?`<p><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.address)}" target="_blank" rel="noopener" style="display:inline-block;padding:11px 16px;border-radius:10px;background:#17324b;border:1px solid #56d8ef;color:#d9f6ff;font-weight:800;text-decoration:none">📍 APRI POSIZIONE SU GOOGLE MAPS</a></p>`:""}<p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div>${identity}<p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
  return true;
 }
 async function requestSteward(id){
@@ -575,6 +575,7 @@ async function createGroupInvitation(id){
 Evento: ${ev.name}
 Luogo: ${ev.venue}
 Indirizzo: ${ev.address||"Da comunicare"}
+Posizione Google Maps: ${ev.address?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(ev.address):"Da comunicare"}
 Data: ${ev.date}
 Orario: ${ev.time}
 
