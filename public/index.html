@@ -341,15 +341,27 @@ function previewAvailabilityPage(){
  win.focus();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
+let cloudResponseRows = [];
+function exportResponseCsv(){
+ const rows=cloudResponseRows;if(!rows.length)return msg("Non ci sono esiti da esportare");
+ const cols=["Evento","Luogo","Data evento","Ora","Steward","Telefono","Esito","Ricevuta il"];
+ const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+ const csv="\\uFEFF"+[cols,...rows.map(r=>[r.eventName,r.venue,r.date,r.time,r.stewardName,r.phone,r.status,r.answeredAt])].map(r=>r.map(q).join(";")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="velox-esiti-convocazioni.csv";a.click();URL.revokeObjectURL(url);
+}
 async function loadCloudResponses(){
- const key=prompt("Inserisci la chiave amministratore configurata su Render (ADMIN_KEY):");
- if(!key)return;
+ const key=prompt("Inserisci la chiave amministratore configurata su Render (ADMIN_KEY):");if(!key)return;
  try{
-  const r=await fetch("/api/responses",{headers:{"X-Admin-Key":key}});
-  if(!r.ok)throw new Error("Accesso non autorizzato o server non disponibile");
-  const rows=await r.json();
-  const body=rows.length?rows.map(x=>`<tr><td>${esc(x.steward_name)}</td><td>${esc(x.event_name)}</td><td>${esc(x.event_date||"—")}</td><td><strong style="color:${x.answer==="SI"?"#79d9a6":"#ff9b9b"}">${x.answer==="SI"?"SÌ":"NO"}</strong></td><td>${new Date(x.answered_at).toLocaleString("it-IT")}</td></tr>`).join(""):'<tr><td colspan="5">Nessuna risposta ricevuta.</td></tr>';
-  document.getElementById("app").innerHTML=`<h2>Risposte steward ricevute</h2><p>Risposte sincronizzate dal server VELOX.</p><div class="panel" style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Steward</th><th>Evento</th><th>Data evento</th><th>Risposta</th><th>Ricevuta il</th></tr></thead><tbody>${body}</tbody></table><p style="margin-top:18px"><button class="action" onclick="render()">Torna al gestionale</button></p></div>`;
+  const r=await fetch("/api/responses",{headers:{"X-Admin-Key":key}});if(!r.ok)throw new Error("Accesso non autorizzato o server non disponibile");
+  const received=await r.json();const byInvite=new Map(received.map(x=>[String(x.event_id||"")+"|"+String(x.steward_id||""),x]));
+  const rows=[];const matched=new Set();
+  for(const ev of db.events){for(const id of (ev.stewards||[])){const st=db.stewards.find(x=>x.id===id);if(!st)continue;const response=byInvite.get(String(ev.id)+"|"+String(id));if(response)matched.add(response);
+   rows.push({eventName:ev.name||"",venue:ev.venue||"",date:ev.date||"",time:ev.time||"",stewardName:[st.first,st.last].filter(Boolean).join(" "),phone:st.phone||"",status:response?(response.answer==="SI"?"ACCETTATA":"RIFIUTATA"):"IN ATTESA",answeredAt:response?new Date(response.answered_at).toLocaleString("it-IT"):"—"});
+  }}
+  for(const x of received.filter(x=>!matched.has(x)))rows.push({eventName:x.event_name||"",venue:x.venue||"",date:x.event_date||"",time:x.event_time||"",stewardName:x.steward_name||"",phone:"",status:x.answer==="SI"?"ACCETTATA":"RIFIUTATA",answeredAt:new Date(x.answered_at).toLocaleString("it-IT")});
+  cloudResponseRows=rows;const accepted=rows.filter(x=>x.status==="ACCETTATA").length,declined=rows.filter(x=>x.status==="RIFIUTATA").length,pending=rows.filter(x=>x.status==="IN ATTESA").length;
+  const body=rows.length?rows.map(x=>`<tr><td>${esc(x.eventName)}</td><td>${esc(x.date)}</td><td>${esc(x.stewardName)}</td><td><strong style="color:${x.status==="ACCETTATA"?"#79d9a6":x.status==="RIFIUTATA"?"#ff9b9b":"#d6b66d"}">${x.status}</strong></td><td>${esc(x.answeredAt)}</td></tr>`).join(""):'<tr><td colspan="5">Nessuna convocazione o risposta presente.</td></tr>';
+  document.getElementById("app").innerHTML=title("Esiti convocazioni","Situazione aggiornata dal server VELOX: accettate, rifiutate e in attesa.")+`<div class="cards"><div class="card"><strong>${accepted}</strong><br>Accettate</div><div class="card"><strong>${declined}</strong><br>Rifiutate</div><div class="card"><strong>${pending}</strong><br>In attesa</div></div><div class="panel"><button class="action" onclick="exportResponseCsv()">Esporta risultati in Excel (CSV)</button> <button class="action" onclick="loadCloudResponses()">Aggiorna risultati</button><div class="tablewrap"><table><thead><tr><th>Evento</th><th>Data</th><th>Steward</th><th>Esito</th><th>Risposta ricevuta il</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
  }catch(e){msg(e.message||"Errore nel recupero delle risposte");}
 }
 function createDemoLink(){
