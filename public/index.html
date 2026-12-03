@@ -288,6 +288,28 @@ function responseLink(ev,st){
  const base=(db.notificationSettings?.responseBaseUrl||location.origin+location.pathname).trim();
  return base+"#risposta="+encodeURIComponent(encoded);
 }
+async function createShortLink(ev,st){
+ const payload={
+  token:Math.random().toString(36).slice(2)+Date.now().toString(36),
+  eventId:ev.id||"test",
+  eventName:ev.name||"Evento dimostrativo VELOX",
+  venue:ev.venue||"—",
+  address:ev.address||"—",
+  date:ev.date||"—",
+  time:ev.time||"—",
+  stewardId:st.id||"test",
+  stewardName:[st.first,st.last].filter(Boolean).join(" ")||"Destinatario prova",
+  createdAt:new Date().toISOString()
+ };
+ const response=await fetch("/api/short-links",{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(payload)
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.url)throw new Error(data.error||"Il server non è riuscito a creare il link breve");
+ return data.url;
+}
 function replyPayload(){
  try{const h=location.hash;if(!h.startsWith("#risposta="))return null;const raw=decodeURIComponent(h.slice(10));let decoded;try{decoded=atob(raw.replace(/-/g,"+").replace(/_/g,"/"));}catch(e){decoded=atob(raw)}return JSON.parse(decodeURIComponent(escape(decoded)))}catch(e){return null}
 }
