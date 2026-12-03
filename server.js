@@ -83,7 +83,7 @@ app.get("/api/responses", async (req, res) => {
   }
   try {
     const result = await pool.query(
-      `SELECT event_name, event_date, steward_name, answer, answered_at
+      `SELECT event_id, event_name, venue, event_date, event_time, steward_id, steward_name, answer, answered_at
        FROM steward_responses ORDER BY answered_at DESC LIMIT 500`
     );
     res.json(result.rows);
