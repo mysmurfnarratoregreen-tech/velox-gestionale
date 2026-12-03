@@ -46,6 +46,10 @@ footer{margin:0 0 0 258px;text-align:center;background:#0b1220;color:#70819a;pad
 #message{position:fixed;top:16px;right:20px;max-width:420px;background:#17212b;color:white;padding:12px 18px;border-radius:9px;display:none;z-index:30;box-shadow:var(--shadow)}
 .section-title{grid-column:1/-1;border-bottom:1px solid var(--line);padding:9px 0 7px;margin-top:8px;color:#8b6b2e;font-weight:750;font-size:13px;letter-spacing:.3px}
 .form-hint{grid-column:1/-1;color:var(--muted);font-size:12px;margin:-7px 0 4px}
+ .field{min-width:0;padding:10px 12px 4px;border:1px solid #2b3c53;border-radius:11px;background:#0d1929;display:flex;flex-direction:column;gap:3px}
+ .field label{color:#c3ccda;font-size:11px;letter-spacing:.2px}
+ .field input,.field select{margin:4px 0 8px;background:#111f32;border-color:#34465f}
+ .gridform{align-items:start}
 .form-actions{grid-column:1/-1;display:flex;gap:9px;margin-top:8px}
 .empty-state{padding:28px;text-align:center;color:var(--muted);background:#fafbfc;border:1px dashed #d8dee6;border-radius:11px;margin-top:16px}
 .reply-screen{max-width:680px;margin:6vh auto;padding:30px;background:linear-gradient(145deg,#17263b,#101a2a);border:1px solid var(--gold);border-radius:22px;box-shadow:var(--shadow);text-align:center}.reply-logo{font-size:30px;font-weight:900;letter-spacing:5px;color:var(--gold-light)}.reply-choice{display:block;width:100%;padding:22px 16px;margin:14px 0;border-radius:14px;font-size:19px;font-weight:850;cursor:pointer;border:2px solid transparent}.reply-yes{background:#d9f7e7;color:#12643a;border-color:#76d5a2}.reply-no{background:#ffe5e5;color:#a52e36;border-color:#f0a2a2}.reply-meta{background:#0b1524;border:1px solid var(--line);border-radius:12px;padding:15px;text-align:left;margin:20px 0}.reply-status{padding:18px;border-radius:12px;background:#0b1524;margin-top:18px}
@@ -143,10 +147,10 @@ function opt(arr,label){
 }
 function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
 function field(label,name,type="text",value="",required=false){
- return `<label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}>`;
+ return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}></div>`;
 }
 function selectField(label,name,arr,value=""){
- return `<label>${label}</label><select name="${name}" required>${opt(arr,"Seleziona")}</select>`;
+ return `<div class="field"><label>${label}</label><select name="${name}" required>${opt(arr,"Seleziona")}</select></div>`;
 }
 function formBox(id,fields,submit){
  return `<div class="panel"><form id="${id}">
@@ -319,6 +323,17 @@ function replyPayloadLegacy(){
 }
 async function submitAvailability(answer){
  const p=replyPayload();if(!p)return;
+ if(p.group){
+  const stewardId=document.getElementById("groupSteward")?.value||"", last4=document.getElementById("groupLast4")?.value||"";
+  if(!stewardId||!/^\d{4}$/.test(last4))return msg("Seleziona il tuo nome e inserisci le ultime 4 cifre del telefono");
+  const buttons=[...document.querySelectorAll(".reply-choice")];buttons.forEach(b=>b.disabled=true);
+  let response;try{response=await fetch("/api/group-responses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:p.code,stewardId,last4,answer})});}catch(e){buttons.forEach(b=>b.disabled=false);return msg("Connessione al server non disponibile");}
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok){buttons.forEach(b=>b.disabled=false);return msg(result.error||"Risposta non registrata");}
+  const selected=(p.stewards||[]).find(x=>x.id===stewardId);
+  document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><h2>Risposta registrata</h2><p>Grazie ${esc(selected?.name||"")}. La tua risposta è stata inviata al gestionale.</p><div class="reply-status"><strong>${answer==="SI"?"SÌ, CONFERMO LA PRESENZA":"NO, NON CONFERMO LA PRESENZA"}</strong></div><p>Evento: <strong>${esc(p.eventName)}</strong></p></div>`;
+  return;
+ }
  const record={...p,answer,answeredAt:new Date().toISOString()};
  let synced=false;
  try{
@@ -332,7 +347,8 @@ async function submitAvailability(answer){
 function renderReplyScreen(){
  const p=replyPayload();if(!p)return false;
  document.getElementById("nav").style.display="none";document.querySelector("header").style.display="none";document.querySelector("footer").style.display="none";
- document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Steward:</strong> ${esc(p.stewardName)}</p><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p><p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div><p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
+ const identity=p.group?`<div class="reply-meta"><label for="groupSteward">Seleziona il tuo nome</label><select id="groupSteward"><option value="">-- Scegli il tuo nominativo --</option>${(p.stewards||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select><label for="groupLast4">Ultime 4 cifre del tuo telefono</label><input id="groupLast4" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="Es. 2107"></div>`:`<div class="reply-meta"><p><strong>Steward:</strong> ${esc(p.stewardName)}</p></div>`;
+ document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p><p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div>${identity}<p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
  return true;
 }
 async function requestSteward(id){
@@ -418,16 +434,34 @@ async function whatsappResponsible(who){
 }
 function sendResponsibleWhatsApp(){whatsappResponsible("Manuel");}
 async function testNotification(){await createDemoLink();await whatsappResponsible("Manuel");}
-async function eventWhatsApp(id){
+async function createGroupInvitation(id){
  const ev=db.events.find(x=>x.id===id);if(!ev)return;
- const st=(ev.stewards||[]).map(id=>db.stewards.find(x=>x.id===id)).filter(Boolean);
- if(!st.length)return msg("Nessuno steward associato a questo evento");
- const first=st[0];const phone=(first.phone||"").replace(/\D/g,"");const international=phone.startsWith("39")?phone:"39"+phone;
- let link;try{link=await createShortLink(ev,first);}catch(e){return msg(e.message||"Errore creazione link breve");}
- const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE UFFICIALE\nEvento: ${ev.name}\nLuogo: ${ev.venue}\nIndirizzo: ${ev.address||"Da comunicare"}\nData: ${ev.date}\nConvocazione: ${ev.time}\n\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE:\n${link}\n\nDopo aver aperto il collegamento, seleziona una delle due opzioni:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nLa tua risposta verrà registrata nel gestionale VELOX.${responsibleFooter()}`;
- window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
- msg("Chat WhatsApp aperta per il primo steward selezionato. Invio da confermare manualmente.");
+ const stewards=(ev.stewards||[]).map(sid=>db.stewards.find(s=>s.id===sid)).filter(Boolean);
+ if(!stewards.length)return msg("Nessuno steward associato a questo evento");
+ const payload={eventId:ev.id,eventName:ev.name,venue:ev.venue,address:ev.address||"",date:ev.date,time:ev.time,stewards:stewards.map(s=>({id:s.id,name:[s.first,s.last].filter(Boolean).join(" "),phone:s.phone||""}))};
+ try{
+  const response=await fetch("/api/group-links",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({}));if(!response.ok||!data.url)throw new Error(data.error||"Errore nella creazione del link unico");
+  const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE MULTIPLA
+Evento: ${ev.name}
+Luogo: ${ev.venue}
+Indirizzo: ${ev.address||"Da comunicare"}
+Data: ${ev.date}
+Orario: ${ev.time}
+
+👉 CLICCA QUI PER CONFERMARE LA TUA ADESIONE:
+${data.url}
+
+Apri il collegamento, seleziona il tuo nome, inserisci le ultime 4 cifre del telefono e scegli:
+✅ SÌ, CONFERMO LA PRESENZA
+❌ NO, NON CONFERMO LA PRESENZA
+
+Ogni steward deve inviare la propria risposta una sola volta.${responsibleFooter()}`;
+  try{await navigator.clipboard.writeText(message);msg("Link unico e messaggio copiati. Incollali nel gruppo WhatsApp degli steward.");}
+  catch(e){window.prompt("Copia questo messaggio e condividilo nel gruppo WhatsApp:",message);}
+ }catch(e){msg(e.message||"Errore nella creazione della convocazione multipla");}
 }
+async function eventWhatsApp(id){return createGroupInvitation(id);}
 function dashboard(){
  const count=(a)=>db[a].length;
  document.getElementById("app").innerHTML=
@@ -473,7 +507,7 @@ function render(){
  ["Nome","Telefono","Qualifica","Azioni"],
  db.stewards.map(x=>`<tr><td>${esc(x.first)} ${esc(x.last)}</td><td>${esc(x.phone)}</td><td>${esc(x.qualification)}</td><td><button class="action small" onclick="requestSteward('${x.id}')">Richiedi disponibilità WhatsApp</button> <button class="danger" onclick="remove('stewards','${x.id}')">Elimina</button></td></tr>`).join(""));
  if(page==="events"){
-  document.getElementById("app").innerHTML=title("Eventi e convocazioni","Organizza eventi e invia link personali SÌ / NO per la conferma degli steward")+
+  document.getElementById("app").innerHTML=title("Eventi e convocazioni","Gestisci gli eventi, crea un link unico e raccogli le adesioni di tutti gli steward")+
    `<div class="panel" style="border:1px solid var(--gold);margin:14px 0"><h3>Identità notifiche e recapiti responsabili</h3><p>Questi dati verranno inseriti in fondo a ogni messaggio WhatsApp di convocazione e richiesta disponibilità.</p><form id="notificationSettingsForm" onsubmit="event.preventDefault();saveNotificationSettings()"><div class="gridform">${field("Nome azienda / app","company","text",db.notificationSettings?.company||"VELOX SICUREZZA S.R.L.",true)}${field("Indirizzo pubblico del gestionale (URL) per i link steward","responseBaseUrl","url",db.notificationSettings?.responseBaseUrl||"")}<p class="form-hint">Inserisci qui l’indirizzo HTTPS del gestionale dopo averlo pubblicato online. Se lasci vuoto, il link userà l’indirizzo locale del file e non sarà raggiungibile dagli steward sui loro telefoni.</p>${field("Nome responsabile 1","responsible1","text",db.notificationSettings?.responsible1||"")}${field("Numero responsabile 1 (con prefisso, es. +39)","phone1","tel",db.notificationSettings?.phone1||"")}${field("Nome responsabile 2","responsible2","text",db.notificationSettings?.responsible2||"")}${field("Numero responsabile 2 (con prefisso, es. +39)","phone2","tel",db.notificationSettings?.phone2||"")}</div><button class="action" type="submit">Salva identità e recapiti</button></form><button class="action secondary" type="button" onclick="loadCloudResponses()">Visualizza risposte steward dal server</button><hr style="border-color:var(--line);margin:18px 0"><h3>Link dimostrativo SÌ / NO da condividere</h3>
 <p>Genera un collegamento pubblico di prova che i responsabili possono aprire dal proprio telefono per visualizzare la pagina VELOX e testare i pulsanti di disponibilità.</p>
 <button class="action" type="button" onclick="createDemoLink()">Genera link dimostrativo</button>
@@ -488,7 +522,7 @@ function render(){
 <h3>Anteprima pagina SÌ / NO</h3><button class="action secondary" type="button" onclick="previewAvailabilityPage()">Apri anteprima HTML dimostrativa</button>
 <p class="form-hint">La pagina di anteprima locale serve a vedere l'aspetto; il link pubblico generato sopra è quello da condividere con i responsabili.</p></div>`+
    btn("+ Aggiungi",`addForm('events')`)+
-   table(["Evento","Luogo","Data","Ora","Steward","Azioni"],db.events.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.venue)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${(x.stewards||[]).map(id=>{const a=db.stewards.find(s=>s.id===id);return a?esc(a.first+" "+a.last):""}).join(", ")}</td><td><button class="action small" onclick="eventWhatsApp('${x.id}')">Apri convocazione WhatsApp</button> <button class="danger" onclick="remove('events','${x.id}')">Elimina</button></td></tr>`).join(""));
+   table(["Evento","Luogo","Data","Ora","Steward","Azioni"],db.events.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.venue)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${(x.stewards||[]).map(id=>{const a=db.stewards.find(s=>s.id===id);return a?esc(a.first+" "+a.last):""}).join(", ")}</td><td><button class="action small" onclick="createGroupInvitation('${x.id}')">Genera convocazione multipla</button> <button class="danger" onclick="remove('events','${x.id}')">Elimina</button></td></tr>`).join(""));
   return;
  }
  if(page==="attendance")return listing("attendance","Registro timbrature","Registrazioni di prova",
