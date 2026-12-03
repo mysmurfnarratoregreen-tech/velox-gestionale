@@ -13,7 +13,7 @@ services:
         fromDatabase:
           name: velox-db
           property: connectionString
-      - key: ADMIN_KEY
+      - key: VELOX
         generateValue: true
 
 databases:
