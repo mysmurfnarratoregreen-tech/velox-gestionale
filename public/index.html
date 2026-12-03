@@ -289,6 +289,10 @@ function responseLink(ev,st){
  return base+"#risposta="+encodeURIComponent(encoded);
 }
 function replyPayload(){
+ try{const h=location.hash;if(!h.startsWith("#risposta="))return null;const raw=decodeURIComponent(h.slice(10));let decoded;try{decoded=atob(raw.replace(/-/g,"+").replace(/_/g,"/"));}catch(e){decoded=atob(raw)}return JSON.parse(decodeURIComponent(escape(decoded)))}catch(e){return null}
+}
+/* Legacy reader retained below for existing full-length links. */
+function replyPayloadLegacy(){
  try{const h=location.hash;if(!h.startsWith("#risposta="))return null;const raw=decodeURIComponent(h.slice(10));return JSON.parse(decodeURIComponent(escape(atob(raw))))}catch(e){return null}
 }
 async function submitAvailability(answer){
@@ -309,11 +313,11 @@ function renderReplyScreen(){
  document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Steward:</strong> ${esc(p.stewardName)}</p><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p><p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div><p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
  return true;
 }
-function requestSteward(id){
+async function requestSteward(id){
  const st=db.stewards.find(x=>x.id===id);if(!st)return;
  const phone=(st.phone||"").replace(/\D/g,"");
  const international=phone.startsWith("39")?phone:"39"+phone.replace(/^0/,"");
- const link=responseLink({name:"Richiesta disponibilità da VELOX",venue:"Da comunicare",date:"Da comunicare",time:"Da comunicare"},st);
+ let link;try{link=await createShortLink({name:"Richiesta disponibilità da VELOX",venue:"Da comunicare",date:"Da comunicare",time:"Da comunicare"},st);}catch(e){return msg(e.message||"Errore creazione link breve");}
  const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first}, apri il link e seleziona SÌ o NO per comunicarci la tua disponibilità:\n${link}${responsibleFooter()}\n\nGrazie.`;
  window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp aperta: controlla il destinatario e premi Invia per spedire la richiesta.");
@@ -364,13 +368,14 @@ async function loadCloudResponses(){
   document.getElementById("app").innerHTML=title("Esiti convocazioni","Situazione aggiornata dal server VELOX: accettate, rifiutate e in attesa.")+`<div class="cards"><div class="card"><strong>${accepted}</strong><br>Accettate</div><div class="card"><strong>${declined}</strong><br>Rifiutate</div><div class="card"><strong>${pending}</strong><br>In attesa</div></div><div class="panel"><button class="action" onclick="exportResponseCsv()">Esporta risultati in Excel (CSV)</button> <button class="action" onclick="loadCloudResponses()">Aggiorna risultati</button><div class="tablewrap"><table><thead><tr><th>Evento</th><th>Data</th><th>Steward</th><th>Esito</th><th>Risposta ricevuta il</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
  }catch(e){msg(e.message||"Errore nel recupero delle risposte");}
 }
-function createDemoLink(){
- const payload={id:"demo-"+Date.now(),name:"Evento dimostrativo VELOX",venue:"Sede dimostrativa",address:"Indirizzo di prova",date:new Date().toLocaleDateString("it-IT"),time:"18:00"};
- const link=responseLink(payload,{id:"demo-responsabile",first:"Responsabile",last:"VELOX"});
- const input=document.getElementById("demoPublicLink");
- if(input){input.value=link;input.select();}
- msg("Link dimostrativo generato. Copialo e condividilo con i responsabili.");
- return link;
+async function createDemoLink(){
+ try{
+  const link=await createShortLink({id:"demo-"+Date.now(),name:"Evento dimostrativo VELOX",venue:"Sede dimostrativa",address:"Indirizzo di prova",date:new Date().toLocaleDateString("it-IT"),time:"18:00"},{id:"demo-responsabile",first:"Responsabile",last:"VELOX"});
+  const input=document.getElementById("demoPublicLink");
+  if(input){input.value=link;input.select();}
+  msg("Link breve dimostrativo creato. Copialo e condividilo.");
+  return link;
+ }catch(e){msg(e.message||"Errore nella creazione del link breve");return "";}
 }
 function copyDemoLink(){
  const input=document.getElementById("demoPublicLink");
@@ -379,23 +384,24 @@ function copyDemoLink(){
  try{document.execCommand("copy");msg("Link dimostrativo copiato");}
  catch(e){msg("Seleziona il link e copialo manualmente");}
 }
-function whatsappResponsible(who){
+async function whatsappResponsible(who){
  const recipients={Manuel:{phone:"393349892107",name:"Manuel"},Michele:{phone:"393717859403",name:"Michele"}};
  const r=recipients[who];if(!r)return;
  let link=document.getElementById("demoPublicLink")?.value||"";
- if(!link)link=createDemoLink();
+ if(!link)link=await createDemoLink();
+ if(!link)return;
  const message=`VELOX SICUREZZA S.R.L. – LINK DIMOSTRATIVO\n\nCiao ${r.name}, questo è il collegamento dimostrativo VELOX. Aprilo dal telefono per visualizzare la pagina di conferma disponibilità SÌ / NO:\n${link}\n\nMessaggio di prova.`;
  window.open(`https://wa.me/${r.phone}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp di "+r.name+" aperta. Per inviare il link premi Invia.");
 }
 function sendResponsibleWhatsApp(){whatsappResponsible("Manuel");}
-function testNotification(){createDemoLink();whatsappResponsible("Manuel");}
-function eventWhatsApp(id){
+async function testNotification(){await createDemoLink();await whatsappResponsible("Manuel");}
+async function eventWhatsApp(id){
  const ev=db.events.find(x=>x.id===id);if(!ev)return;
  const st=(ev.stewards||[]).map(id=>db.stewards.find(x=>x.id===id)).filter(Boolean);
  if(!st.length)return msg("Nessuno steward associato a questo evento");
  const first=st[0];const phone=(first.phone||"").replace(/\D/g,"");const international=phone.startsWith("39")?phone:"39"+phone;
- const link=responseLink(ev,first);
+ let link;try{link=await createShortLink(ev,first);}catch(e){return msg(e.message||"Errore creazione link breve");}
  const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE UFFICIALE\nEvento: ${ev.name}\nLuogo: ${ev.venue}\nIndirizzo: ${ev.address||"Da comunicare"}\nData: ${ev.date}\nConvocazione: ${ev.time}\n\nAPRI IL LINK E SELEZIONA SÌ O NO PER CONFERMARE LA DISPONIBILITÀ:\n${link}${responsibleFooter()}`;
  window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp aperta per il primo steward selezionato. Invio da confermare manualmente.");
