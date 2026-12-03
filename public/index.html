@@ -464,12 +464,61 @@ function previewAvailabilityPage(){
  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
 let cloudResponseRows = [];
+function xmlEscape(v){
+ return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+}
+function excelCell(v,style="Body"){
+ const value=Array.isArray(v)?v.join(", "):(v&&typeof v==="object"?JSON.stringify(v):String(v??""));
+ return `<Cell ss:StyleID="${style}"><Data ss:Type="String">${xmlEscape(value)}</Data></Cell>`;
+}
+function excelSheet(name,headers,rows){
+ const safeName=String(name).replace(/[\\\\/?*\\[\\]:]/g," ").slice(0,31)||"Dati";
+ const widths=headers.map((h,i)=>Math.min(260,Math.max(90,String(h).length*8+24,...rows.slice(0,80).map(r=>String(r[i]??"").length*7+20))));
+ const cols=widths.map(w=>`<Column ss:Width="${w}"/>`).join("");
+ const head=`<Row ss:Height="28">${headers.map(h=>excelCell(h,"Header")).join("")}</Row>`;
+ const body=rows.map((r,i)=>`<Row ss:Height="21">${r.map(v=>excelCell(v,i%2?"BodyAlt":"Body")).join("")}</Row>`).join("");
+ return `<Worksheet ss:Name="${xmlEscape(safeName)}"><Table>${cols}${head}${body}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><AutoFilter x:Range="R1C1:R${Math.max(1,rows.length+1)}C${Math.max(1,headers.length)}" xmlns="urn:schemas-microsoft-com:office:excel"/></WorksheetOptions></Worksheet>`;
+}
+function downloadExcel(filename,sheets){
+ const styles=`<Styles>
+ <Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10" ss:Color="#203047"/></Style>
+ <Style ss:ID="Header"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Font ss:FontName="Aptos" ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#173653" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D8B45D"/></Borders></Style>
+ <Style ss:ID="Body"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Interior ss:Color="#FFFFFF" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#DCE5EF"/></Borders></Style>
+ <Style ss:ID="BodyAlt"><Alignment ss:Vertical="Center" ss:WrapText="1"/><Interior ss:Color="#EEF3F8" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#DCE5EF"/></Borders></Style>
+ </Styles>`;
+ const xml='<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>'+
+ '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+styles+sheets.join("")+'</Workbook>';
+ const blob=new Blob(["\\uFEFF",xml],{type:"application/vnd.ms-excel;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 function exportResponseCsv(){
- const rows=cloudResponseRows;if(!rows.length)return msg("Non ci sono esiti da esportare");
- const cols=["Evento","Luogo","Data evento","Ora","Steward","Telefono","Esito","Ricevuta il"];
- const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const csv="\\uFEFF"+[cols,...rows.map(r=>[r.eventName,r.venue,r.date,r.time,r.stewardName,r.phone,r.status,r.answeredAt])].map(r=>r.map(q).join(";")).join("\\r\\n");
- const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="velox-esiti-convocazioni.csv";a.click();URL.revokeObjectURL(url);
+ const rows=[...cloudResponseRows].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.eventName).localeCompare(String(b.eventName))||String(a.stewardName).localeCompare(String(b.stewardName)));
+ if(!rows.length)return msg("Non ci sono esiti da esportare");
+ const accepted=rows.filter(r=>r.status==="ACCETTATA").length,declined=rows.filter(r=>r.status==="RIFIUTATA").length,pending=rows.filter(r=>r.status==="IN ATTESA").length;
+ const headers=["Evento","Luogo","Data evento","Ora","Steward","Telefono","Esito","Risposta ricevuta il"];
+ const data=rows.map(r=>[r.eventName,r.venue,r.date,r.time,r.stewardName,r.phone,r.status,r.answeredAt]);
+ downloadExcel("VELOX_Convocazioni.xlsx",[
+  excelSheet("Riepilogo",["Indicatore","Totale"],[["Convocazioni totali",rows.length],["Accettate",accepted],["Rifiutate",declined],["In attesa",pending]]),
+  excelSheet("Convocazioni",headers,data)
+ ]);
+}
+function excelLabel(k){
+ const labels={id:"ID",first:"Nome",last:"Cognome",name:"Nome / Descrizione",phone:"Telefono",email:"Email",role:"Qualifica",address:"Indirizzo",city:"Comune",venue:"Luogo",date:"Data",time:"Ora",start:"Inizio",end:"Fine",operator:"Operatore",client:"Cliente",contract:"Appalto",site:"Postazione",shift:"Turno",steward:"Steward",stewards:"Steward convocati",event:"Evento",status:"Stato",answer:"Risposta",notes:"Note",createdAt:"Creato il",updatedAt:"Aggiornato il"};
+ return labels[k]||k.replace(/([A-Z])/g," $1").replace(/^./,x=>x.toUpperCase());
+}
+function exportExcelData(){
+ const definitions=[["Operatori","operators"],["Clienti","clients"],["Appalti","contracts"],["Postazioni","sites"],["Turni","shifts"],["Timbrature","attendance"],["Sostituzioni","replacements"],["Steward","stewards"],["Eventi","events"],["Risposte locali","responses"]];
+ const sheets=[excelSheet("Riepilogo",["Archivio","Record"],definitions.map(([label,key])=>[label,Array.isArray(db[key])?db[key].length:0]))];
+ for(const [label,key] of definitions){
+  const items=Array.isArray(db[key])?db[key]:[];
+  const keys=[...new Set(items.flatMap(x=>x&&typeof x==="object"?Object.keys(x):[]))];
+  if(!keys.length){sheets.push(excelSheet(label,["Nessun dato"],[]));continue;}
+  sheets.push(excelSheet(label,keys.map(excelLabel),items.map(item=>keys.map(k=>item?.[k]))));
+ }
+ const settings=Object.entries(db.notificationSettings||{}).map(([k,v])=>[excelLabel(k),v]);
+ if(settings.length)sheets.push(excelSheet("Impostazioni",["Campo","Valore"],settings));
+ downloadExcel("VELOX_Archivio_dati.xlsx",sheets);
 }
 async function loadCloudResponses(){
  const key=prompt("Inserisci la chiave amministratore configurata su Render (ADMIN_KEY):");if(!key)return;
@@ -621,8 +670,8 @@ function render(){
  }
  if(page==="backup"){
   document.getElementById("app").innerHTML=title("Backup DEMO","Esporta i dati o ripristina un backup JSON.")+
-  `<div class="panel"><button class="action" onclick="exportData()">Esporta dati JSON</button>
-  <p>Salva una copia dei tuoi dati sul dispositivo.</p>
+  `<div class="panel"><button class="action" onclick="exportExcelData()">Esporta archivio in Excel</button> <button class="action secondary" onclick="exportData()">Backup completo JSON</button>
+  <p>Excel: un foglio ordinato per ogni archivio, con intestazioni, filtri e righe alternate. JSON: copia integrale per il ripristino.</p>
   <label>Importa backup JSON</label><input type="file" id="importfile" accept=".json">
   <button class="action" onclick="importData()">Importa backup</button>
   <hr><button class="danger" onclick="resetData()">Cancella tutti i dati demo</button></div>`;
