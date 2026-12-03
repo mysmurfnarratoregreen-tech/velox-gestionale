@@ -384,7 +384,7 @@ function copyDemoLink(){
  try{document.execCommand("copy");msg("Link dimostrativo copiato");}
  catch(e){msg("Seleziona il link e copialo manualmente");}
 }
-async async function whatsappResponsible(who){
+async function whatsappResponsible(who){
  const recipients={Manuel:{phone:"393349892107",name:"Manuel"},Michele:{phone:"393717859403",name:"Michele"}};
  const r=recipients[who];if(!r)return;
  let link=document.getElementById("demoPublicLink")?.value||"";
