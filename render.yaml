@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: velox-sicurezza
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: velox-db
+          property: connectionString
+      - key: ADMIN_KEY
+        generateValue: true
+
+databases:
+  - name: velox-db
+    databaseName: velox
+    user: velox
+    plan: free

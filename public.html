@@ -1,0 +1,472 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VELOX SICUREZZA S.R.L. - DEMO</title>
+<style>
+
+:root{--gold:#d8b45d;--gold-light:#f4dfaa;--ink:#e8edf5;--nav:#0b1220;--bg:#0b1220;--muted:#91a0b5;--line:#253247;--white:#121d2d;--shadow:0 18px 48px rgba(0,0,0,.24)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% -10%,#1b2b48 0,transparent 42%),var(--bg);font-family:Inter,"Segoe UI",Arial,sans-serif;color:var(--ink);font-size:14px;line-height:1.5}
+header{position:fixed;z-index:10;left:0;top:0;bottom:0;width:258px;background:linear-gradient(165deg,#142238,#090f1a 78%);color:white;padding:28px 20px;text-align:left;border:0;display:flex;flex-direction:column;justify-content:flex-start}
+.logo{font-size:32px;font-weight:900;letter-spacing:5px;color:var(--gold-light);-webkit-text-stroke:0;text-shadow:0 3px 20px #c9a34d35}
+header h3{font-size:12px;letter-spacing:2px;margin:3px 0 7px;color:#fff}
+header small{font-size:9px;color:var(--gold);letter-spacing:1.8px}
+nav{position:fixed;z-index:11;left:0;top:145px;bottom:0;width:258px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;background:transparent;padding:16px}
+nav:before{content:"MENU PRINCIPALE";font-size:10px;letter-spacing:1.6px;color:#788696;padding:0 12px 8px}
+nav button{white-space:nowrap;background:transparent;color:#c5ced8;border:1px solid transparent;padding:12px 14px;border-radius:9px;cursor:pointer;text-align:left;font-size:13px;transition:.18s}
+nav button:hover{background:#ffffff12;color:white}
+nav button.active{background:linear-gradient(100deg,#c9a34d,#e3ca8a);color:#18212b;font-weight:700;box-shadow:0 6px 18px #c9a34d25}
+main{max-width:1500px;margin:0 0 0 258px;padding:42px clamp(22px,3vw,54px);min-height:calc(100vh - 70px)}
+h2{font-size:27px;letter-spacing:-.6px;margin:0 0 6px;border:0;padding:0}
+main>p{color:var(--muted);margin:0 0 24px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin:22px 0}
+.card{background:linear-gradient(145deg,#17263b,#111b2b);padding:24px;border:1px solid #2b3b53;border-radius:18px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:.2s}.card:hover{transform:translateY(-3px);border-color:#6179a2}
+.card:after{content:"";position:absolute;right:-20px;top:-25px;width:85px;height:85px;border-radius:50%;background:#c9a34d12}
+.card strong{font-size:31px;color:#9b772b;letter-spacing:-1px}
+button.action{background:var(--ink);color:#f0d99f;border:1px solid var(--ink);padding:11px 17px;border-radius:8px;cursor:pointer;font-weight:650;transition:.18s;box-shadow:0 4px 12px #17212b18}
+button.action:hover{background:#2b3a49;transform:translateY(-1px)}
+button.danger{background:#fff1f1;color:#a93636;border:1px solid #f1d0d0;padding:8px 11px;border-radius:7px;cursor:pointer}
+button.small{padding:7px 10px;font-size:12px}
+input,select,textarea{width:100%;padding:11px 12px;margin:6px 0 14px;border:1px solid #dce2e9;border-radius:8px;background:#0d1726;color:var(--ink);font:inherit;outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px #c9a34d22}
+label{font-size:12px;font-weight:700;color:#536170;display:block;margin-top:3px}
+table{width:100%;border-collapse:collapse;background:#111c2c;min-width:680px}
+th,td{padding:13px 15px;border-bottom:1px solid #edf0f3;text-align:left;font-size:13px}
+th{background:#1b2a40;color:#aab8ca;font-size:10px;text-transform:uppercase;letter-spacing:.8px}
+tbody tr:hover{background:#1a2940}
+.tablewrap{overflow-x:auto;margin-top:17px;border:1px solid var(--line);border-radius:12px;background:white;box-shadow:var(--shadow)}
+.panel{background:linear-gradient(145deg,#142238,#101a2a);border:1px solid #2a3a52;border-radius:18px;padding:25px;margin:20px 0;box-shadow:var(--shadow)}
+.gridform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:9px 17px}
+.hidden{display:none}
+.tag{background:#f5f0e5;color:#80652d;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}
+footer{margin:0 0 0 258px;text-align:center;background:#0b1220;color:#70819a;padding:17px;font-size:11px;border-top:1px solid #253247}
+#message{position:fixed;top:16px;right:20px;max-width:420px;background:#17212b;color:white;padding:12px 18px;border-radius:9px;display:none;z-index:30;box-shadow:var(--shadow)}
+.section-title{grid-column:1/-1;border-bottom:1px solid var(--line);padding:9px 0 7px;margin-top:8px;color:#8b6b2e;font-weight:750;font-size:13px;letter-spacing:.3px}
+.form-hint{grid-column:1/-1;color:var(--muted);font-size:12px;margin:-7px 0 4px}
+.form-actions{grid-column:1/-1;display:flex;gap:9px;margin-top:8px}
+.empty-state{padding:28px;text-align:center;color:var(--muted);background:#fafbfc;border:1px dashed #d8dee6;border-radius:11px;margin-top:16px}
+.reply-screen{max-width:680px;margin:6vh auto;padding:30px;background:linear-gradient(145deg,#17263b,#101a2a);border:1px solid var(--gold);border-radius:22px;box-shadow:var(--shadow);text-align:center}.reply-logo{font-size:30px;font-weight:900;letter-spacing:5px;color:var(--gold-light)}.reply-choice{display:block;width:100%;padding:22px 16px;margin:14px 0;border-radius:14px;font-size:19px;font-weight:850;cursor:pointer;border:2px solid transparent}.reply-yes{background:#d9f7e7;color:#12643a;border-color:#76d5a2}.reply-no{background:#ffe5e5;color:#a52e36;border-color:#f0a2a2}.reply-meta{background:#0b1524;border:1px solid var(--line);border-radius:12px;padding:15px;text-align:left;margin:20px 0}.reply-status{padding:18px;border-radius:12px;background:#0b1524;margin-top:18px}
+@media(max-width:850px){
+ header{position:relative;width:auto;height:auto;padding:17px 20px;display:block}
+ .logo{font-size:26px}header h3{display:inline-block;margin-left:8px}
+ nav{position:relative;top:auto;bottom:auto;width:auto;display:flex;flex-direction:row;padding:10px;background:#17222e;overflow-x:auto}
+ nav:before{display:none}nav button{flex:0 0 auto}
+ main{margin:0;padding:22px 16px;min-height:auto}
+ footer{margin:0}
+}
+@media(max-width:560px){main{padding:18px 12px}h2{font-size:23px}.panel{padding:16px}.gridform{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">VELOX</div>
+ <h3>SICUREZZA S.R.L.</h3>
+ <small>GESTIONALE AZIENDALE</small>
+</header>
+<nav id="nav"></nav>
+<div id="message"></div>
+<main id="app"></main>
+<footer>VELOX SICUREZZA S.R.L. · GESTIONALE LOCALE</footer>
+
+<script>
+const KEY="velox_demo_v1";
+const initial={
+ operators:[],clients:[],contracts:[],sites:[],
+ shifts:[],attendance:[],replacements:[],stewards:[],events:[],responses:[],notificationSettings:{company:"VELOX SICUREZZA S.R.L.",responseBaseUrl:"",responsible1:"Manuel delle Chiaie",phone1:"+39 3349892107",responsible2:"Michele delle Chiaie",phone2:"+39 3717859403"}
+};
+let db=load();
+let page="dashboard";
+let editing=null;
+
+function load(){
+ try{
+  const stored=JSON.parse(localStorage.getItem(KEY)||"{}");
+  const merged={...initial,...stored};
+  merged.notificationSettings={...initial.notificationSettings,...(stored.notificationSettings||{})};
+  // Precompila i recapiti aziendali se nel salvataggio precedente erano ancora vuoti.
+  for(const key of ["responsible1","phone1","responsible2","phone2"]){
+   if(!String(merged.notificationSettings[key]||"").trim()) merged.notificationSettings[key]=initial.notificationSettings[key];
+  }
+  return merged;
+ }catch(e){return structuredClone(initial)}
+}
+function save(){
+ // Il gestionale deve restare utilizzabile anche se il browser blocca
+ // localStorage (può succedere aprendo file HTML in locale o in navigazione privata).
+ let persisted=true;
+ try{ localStorage.setItem(KEY,JSON.stringify(db)); }
+ catch(err){ persisted=false; console.warn("Salvataggio locale non disponibile:",err); }
+ render();
+ return persisted;
+}
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+function msg(s){
+ const m=document.getElementById("message");
+ m.textContent=s;m.style.display="block";
+ setTimeout(()=>m.style.display="none",3000);
+}
+const menus=[
+ ["dashboard","Dashboard"],["operators","Operatori"],
+ ["clients","Clienti"],["contracts","Appalti"],
+ ["sites","Postazioni"],["shifts","Turni"],
+ ["replacements","Sostituzioni"],["attendance","Timbrature"],
+ ["stewards","Steward eventi"],["events","Eventi e convocazioni"],
+ ["hours","Ore lavorate"],["backup","Backup dati"]
+];
+function go(p){page=p;editing=null;render()}
+function nav(){
+ document.getElementById("nav").innerHTML=menus.map(x=>
+ `<button class="${page===x[0]?"active":""}" onclick="go('${x[0]}')">${x[1]}</button>`
+ ).join("");
+}
+function title(t,desc=""){
+ return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="width:7px;height:28px;border-radius:8px;background:linear-gradient(#f0d58f,#b68d37);display:inline-block"></span><div><h2>${t}</h2><p style="margin:2px 0 0;color:var(--muted)">${desc}</p></div></div>`;
+}
+function table(headers,rows){
+ return `<div class="tablewrap"><table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows||""}</tbody></table></div>`;
+}
+function btn(text,fn){
+ return `<button class="action" onclick="${fn}">${text}</button>`;
+}
+function opt(arr,label){
+ return `<option value="">${label}</option>`+arr.map(x=>
+ `<option value="${x.id}">${esc(x.name||x.first+" "+x.last)}</option>`
+ ).join("");
+}
+function uid(){return crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random())}
+function field(label,name,type="text",value="",required=false){
+ return `<label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}" ${required?"required":""}>`;
+}
+function selectField(label,name,arr,value=""){
+ return `<label>${label}</label><select name="${name}" required>${opt(arr,"Seleziona")}</select>`;
+}
+function formBox(id,fields,submit){
+ return `<div class="panel"><form id="${id}">
+ <div class="gridform">${fields}</div>
+ <button class="action" type="submit">${submit}</button>
+ <button class="action" type="button" onclick="go('${page}')">Annulla</button>
+ </form></div>`;
+}
+function addForm(type){
+ editing=null;
+ const forms={
+ operators:["Nuovo operatore",[
+ field("Nome","first","text","",true),
+ field("Cognome","last","text","",true),
+ field("Matricola","code"),
+ field("Telefono","phone","tel"),
+ field("Email","email","email"),
+ field("Qualifica","qualification")
+ ]],
+ clients:["Nuovo cliente",[
+ field("Ragione sociale / Nome cliente (inserimento manuale)","name","text","",true),
+ field("Referente","contact"),
+ field("Telefono","phone","tel"),
+ field("Email","email","email"),
+ field("Codice fiscale / P.IVA","tax")
+ ]],
+ contracts:["Nuovo appalto",[
+ field("Nome appalto (inserimento manuale)","name","text","",true),
+ `<label>Seleziona un cliente già registrato (facoltativo)</label><select name="client" id="contractClient"><option value="">-- Nessun cliente selezionato --</option>${db.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select><div class="form-hint">Se il cliente non è presente nell'elenco, puoi inserirlo nel campo manuale qui sotto.</div>`,
+ `<label>Inserisci manualmente il cliente</label><input name="clientManual" id="clientManual" type="text" placeholder="Scrivi ragione sociale o nome cliente" autocomplete="off"><div class="form-hint">Il nuovo cliente verrà aggiunto automaticamente anche all'anagrafica Clienti.</div>`,
+ `<label>Tipologia di servizio</label><select name="serviceType" id="serviceType"><option value="">Seleziona tipologia</option><option>Vigilanza armata</option><option>Vigilanza non armata</option><option>Portierato</option><option>Controllo accessi</option><option>Reception</option><option>Antitaccheggio</option><option>Servizio fiduciario</option><option>Altro</option></select>`,
+ field("Specifica altra tipologia (se necessario)","serviceOther"),
+ field("Numero contratto / CIG","number"),
+ field("Indirizzo appalto","address","text","",true),
+ `<div class="map-preview" style="grid-column:1/-1"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="action" type="button" onclick="showContractMap()">Visualizza posizione su Maps</button><a id="contractMapLink" target="_blank" rel="noopener" style="display:none">Apri Google Maps</a></div><div id="contractMapFrame" style="margin-top:12px;color:#758193">Inserisci un indirizzo e premi “Visualizza posizione su Maps”.</div></div>`,
+ field("Data inizio","start","date"),
+ field("Data fine","end","date")
+ ]],
+ sites:["Nuova postazione",[
+ field("Nome postazione","name","text","",true),
+ selectField("Appalto","contract",db.contracts),
+ field("Indirizzo completo","address","text","",true),
+ field("Operatori richiesti","required","number",1)
+ ]],
+ shifts:["Nuovo turno",[
+ selectField("Operatore","operator",db.operators),
+ selectField("Postazione","site",db.sites),
+ field("Data","date","date","",true),
+ field("Ora entrata","start","time","",true),
+ field("Ora uscita","end","time","",true)
+ ]],
+ replacements:["Nuova sostituzione",[
+ selectField("Turno originale","shift",db.shifts),
+ selectField("Operatore sostituto","replacement",db.operators),
+ field("Motivo","reason")
+ ]],
+ attendance:["Nuova timbratura demo",[
+ selectField("Operatore","operator",db.operators),
+ selectField("Postazione","site",db.sites),
+ field("Data","date","date","",true),
+ field("Entrata","start","time"),
+ field("Uscita","end","time")
+ ]],
+ stewards:["Nuovo steward",[field("Nome","first","text","",true),field("Cognome","last","text","",true),field("Telefono WhatsApp","phone","tel","",true),field("Email","email","email"),field("Qualifica","qualification","text","Steward")]],
+ events:["Nuovo evento / partita",[field("Nome evento","name","text","",true),field("Luogo / stadio","venue","text","",true),field("Indirizzo","address"),field("Data","date","date","",true),field("Orario convocazione","time","time","",true),`<label>Steward da convocare</label><select name="stewards" multiple size="5">${db.stewards.map(x=>`<option value="${x.id}">${esc(x.first)} ${esc(x.last)} · ${esc(x.phone)}</option>`).join("")}</select><div class="form-hint">Tieni premuto CTRL (Windows) o CMD (Mac) per selezionare più steward.</div>`]]
+ };
+ const f=forms[type];
+ document.getElementById("app").innerHTML=
+ title(f[0],"Inserimento di dati dimostrativi.")+
+ formBox("dataform",f[1].join(""),"Salva");
+ document.getElementById("dataform").addEventListener("submit",e=>{
+  e.preventDefault();
+  try{
+   const data=Object.fromEntries(new FormData(e.currentTarget).entries());
+   if(type==="events")data.stewards=[...e.currentTarget.elements.stewards.selectedOptions].map(o=>o.value);
+   if(type==="contracts"){
+    data.clientManual=(data.clientManual||"").trim();
+    data.serviceOther=(data.serviceOther||"").trim();
+    if(!data.client && !data.clientManual)return msg("Seleziona un cliente oppure inserisci manualmente il nome del cliente");
+    if(!data.serviceType)return msg("Seleziona la tipologia di servizio");
+    if(data.serviceType==="Altro"&&!data.serviceOther)return msg("Specifica la tipologia di servizio");
+    if(data.clientManual){
+     const existing=db.clients.find(c=>(c.name||"").trim().toLowerCase()===data.clientManual.toLowerCase());
+     if(existing){ data.client=existing.id; }
+     else if(!data.client){
+      data.client=uid();
+      db.clients.push({id:data.client,name:data.clientManual,contact:"",phone:"",email:"",tax:"",created:new Date().toISOString()});
+     }
+    }
+    if(data.serviceType==="Altro")data.serviceType=data.serviceOther;
+    delete data.clientManual;delete data.serviceOther;
+   }
+   if(type==="sites"&&!data.contract)return msg("Seleziona un appalto");
+   if(type==="shifts"&&(!data.operator||!data.site))return msg("Seleziona operatore e postazione");
+   if(type==="replacements"&&(!data.shift||!data.replacement))return msg("Completa la sostituzione");
+   if(type==="attendance"&&(!data.operator||!data.site))return msg("Seleziona operatore e postazione");
+   if(type==="events"&&!data.stewards.length)return msg("Seleziona almeno uno steward da convocare");
+   db[type].push({id:uid(),...data,created:new Date().toISOString()});
+   const persisted=save();
+   msg(persisted?"Dato salvato correttamente":"Dato aggiunto, ma il browser blocca il salvataggio permanente: esporta un backup prima di chiudere la pagina");
+  }catch(err){console.error(err);msg("Errore durante il salvataggio: "+(err.message||err));}
+ });
+}
+function showContractMap(){
+ const input=document.querySelector('#dataform input[name="address"]');
+ const address=(input?.value||"").trim();
+ if(!address){msg("Inserisci prima l'indirizzo dell'appalto");return;}
+ const query=encodeURIComponent(address);
+ const link=document.getElementById("contractMapLink");
+ link.href="https://www.google.com/maps/search/?api=1&query="+query;
+ link.style.display="inline-block";
+ const frame=document.getElementById("contractMapFrame");
+ frame.innerHTML=`<iframe title="Posizione appalto su Google Maps" width="100%" height="300" style="border:0;border-radius:12px" loading="lazy" src="https://maps.google.com/maps?q=${query}&output=embed"></iframe>`;
+}
+function remove(type,id){
+ if(confirm("Vuoi eliminare questo elemento?")){
+ db[type]=db[type].filter(x=>x.id!==id);save();
+ }
+}
+function editOperator(id){
+ const x=db.operators.find(o=>o.id===id);if(!x)return;
+ document.getElementById("app").innerHTML=title("Modifica operatore")+
+ formBox("editform",[
+ field("Nome","first","text",x.first,true),
+ field("Cognome","last","text",x.last,true),
+ field("Matricola","code","text",x.code),
+ field("Telefono","phone","tel",x.phone),
+ field("Email","email","email",x.email),
+ field("Qualifica","qualification","text",x.qualification)
+ ].join(""),"Aggiorna");
+ document.getElementById("editform").onsubmit=e=>{
+  e.preventDefault();Object.assign(x,Object.fromEntries(new FormData(e.target)));
+  save();msg("Operatore aggiornato");
+ };
+}
+function responseLink(ev,st){
+ const payload={token:Math.random().toString(36).slice(2)+Date.now().toString(36),eventId:ev.id||"test",eventName:ev.name||"Prova notifica",venue:ev.venue||"—",address:ev.address||"—",date:ev.date||"—",time:ev.time||"—",stewardId:st.id||"test",stewardName:[st.first,st.last].filter(Boolean).join(" ")||"Destinatario prova",createdAt:new Date().toISOString()};
+ const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+ const base=(db.notificationSettings?.responseBaseUrl||location.origin+location.pathname).trim();
+ return base+"#risposta="+encodeURIComponent(encoded);
+}
+function replyPayload(){
+ try{const h=location.hash;if(!h.startsWith("#risposta="))return null;const raw=decodeURIComponent(h.slice(10));return JSON.parse(decodeURIComponent(escape(atob(raw))))}catch(e){return null}
+}
+async function submitAvailability(answer){
+ const p=replyPayload();if(!p)return;
+ const record={...p,answer,answeredAt:new Date().toISOString()};
+ let synced=false;
+ try{
+  const res=await fetch("/api/responses",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(record)});
+  synced=res.ok;
+ }catch(e){}
+ try{const list=JSON.parse(localStorage.getItem("velox_reply_demo_v1")||"[]");list.push(record);localStorage.setItem("velox_reply_demo_v1",JSON.stringify(list));}catch(e){}
+ const app=document.getElementById("app");
+ app.innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><h2>${synced?"Risposta registrata":"Risposta non inviata"}</h2><p>Grazie ${esc(p.stewardName)}. Hai selezionato:</p><div class="reply-status"><strong style="font-size:22px;color:${answer==="SI"?"#79d9a6":"#ff9b9b"}">${answer==="SI"?"SÌ, CONFERMO LA DISPONIBILITÀ":"NO, NON SONO DISPONIBILE"}</strong></div><p>Evento: <strong>${esc(p.eventName)}</strong></p><p>${synced?"La risposta è stata inviata al gestionale VELOX.":"Non è stato possibile contattare il server. Controlla la connessione e riprova dal link."}</p></div>`;
+}
+function renderReplyScreen(){
+ const p=replyPayload();if(!p)return false;
+ document.getElementById("nav").style.display="none";document.querySelector("header").style.display="none";document.querySelector("footer").style.display="none";
+ document.getElementById("app").innerHTML=`<div class="reply-screen"><div class="reply-logo">VELOX</div><div style="color:var(--gold);letter-spacing:2px;font-size:11px;font-weight:800;margin-top:6px">SICUREZZA S.R.L.</div><h2 style="margin-top:24px">Conferma disponibilità</h2><p>Sei stato selezionato per il seguente servizio.</p><div class="reply-meta"><p><strong>Steward:</strong> ${esc(p.stewardName)}</p><p><strong>Evento:</strong> ${esc(p.eventName)}</p><p><strong>Luogo:</strong> ${esc(p.venue)}</p><p><strong>Indirizzo:</strong> ${esc(p.address)}</p><p><strong>Data:</strong> ${esc(p.date)}</p><p><strong>Convocazione:</strong> ${esc(p.time)}</p></div><p><strong>Confermi la tua disponibilità?</strong></p><button class="reply-choice reply-yes" onclick="submitAvailability('SI')">SÌ, SONO DISPONIBILE</button><button class="reply-choice reply-no" onclick="submitAvailability('NO')">NO, NON SONO DISPONIBILE</button><p class="form-hint" style="margin-top:18px">VELOX SICUREZZA S.R.L. · Contatti: Manuel 334 989 2107 · Michele 371 785 9403</p></div>`;
+ return true;
+}
+function requestSteward(id){
+ const st=db.stewards.find(x=>x.id===id);if(!st)return;
+ const phone=(st.phone||"").replace(/\D/g,"");
+ const international=phone.startsWith("39")?phone:"39"+phone.replace(/^0/,"");
+ const link=responseLink({name:"Richiesta disponibilità da VELOX",venue:"Da comunicare",date:"Da comunicare",time:"Da comunicare"},st);
+ const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first}, apri il link e seleziona SÌ o NO per comunicarci la tua disponibilità:\n${link}${responsibleFooter()}\n\nGrazie.`;
+ window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
+ msg("Chat WhatsApp aperta: controlla il destinatario e premi Invia per spedire la richiesta.");
+}
+function responsibleFooter(){
+ const c=db.notificationSettings||{};
+ const lines=[];
+ if(c.responsible1||c.phone1)lines.push(`${c.responsible1||"Responsabile"}: ${c.phone1||"numero non inserito"}`);
+ if(c.responsible2||c.phone2)lines.push(`${c.responsible2||"Responsabile"}: ${c.phone2||"numero non inserito"}`);
+ return `\n\nContatti responsabili VELOX:\n${lines.length?lines.join("\n"):"Recapiti da configurare nel gestionale"}\nGestionale: VELOX SICUREZZA S.R.L.`;
+}
+function saveNotificationSettings(){
+ const f=document.getElementById("notificationSettingsForm");if(!f)return;
+ db.notificationSettings=Object.fromEntries(new FormData(f));
+ save();msg("Recapiti dei responsabili salvati nel gestionale");
+}
+function previewAvailabilityPage(){
+ const demo={stewardName:"Steward Dimostrativo",eventName:"Evento dimostrativo VELOX",venue:"Stadio / sede di prova",address:"Indirizzo dimostrativo",date:new Date().toLocaleDateString("it-IT"),time:"18:00"};
+ const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const page=`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conferma disponibilità | VELOX</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#09111e;color:#eef3fb;font-family:Arial,sans-serif;display:grid;place-items:center;padding:22px}.card{width:min(560px,100%);background:#111d2e;border:1px solid #34445a;border-radius:20px;padding:30px;box-shadow:0 20px 60px #0008}.logo{font-size:28px;font-weight:900;letter-spacing:4px;color:#d6b66d}.sub{color:#d6b66d;font-size:11px;letter-spacing:3px;margin-top:5px}h1{margin:28px 0 8px;font-size:26px}.muted{color:#aab8ca;line-height:1.5}.details{background:#0b1524;border-radius:12px;padding:16px;margin:22px 0}.details p{margin:9px 0}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}button{border:0;border-radius:11px;padding:16px 10px;font-weight:800;font-size:15px;cursor:pointer}.yes{background:#1c9a69;color:white}.no{background:#b94b55;color:white}.foot{font-size:12px;color:#9eacbf;margin-top:24px;line-height:1.6}@media(max-width:420px){.buttons{grid-template-columns:1fr}}</style></head><body><main class="card"><div class="logo">VELOX</div><div class="sub">SICUREZZA S.R.L.</div><h1>Conferma disponibilità</h1><p class="muted">Sei stato selezionato per il seguente servizio. Verifica i dettagli e comunica la tua risposta.</p><section class="details"><p><b>Steward:</b> ${safe(demo.stewardName)}</p><p><b>Evento:</b> ${safe(demo.eventName)}</p><p><b>Luogo:</b> ${safe(demo.venue)}</p><p><b>Indirizzo:</b> ${safe(demo.address)}</p><p><b>Data:</b> ${safe(demo.date)}</p><p><b>Convocazione:</b> ${safe(demo.time)}</p></section><b>Confermi la tua disponibilità?</b><div class="buttons"><button class="yes" onclick="answer('SI')">SÌ, SONO DISPONIBILE</button><button class="no" onclick="answer('NO')">NO, NON SONO DISPONIBILE</button></div><div id="result" class="foot">VELOX SICUREZZA S.R.L. · Manuel 334 989 2107 · Michele 371 785 9403</div></main><script>function answer(v){document.getElementById('result').innerHTML='<h2>'+(v==='SI'?'SÌ, DISPONIBILITÀ CONFERMATA':'NO, NON DISPONIBILE')+'</h2><p>Risposta dimostrativa visualizzata correttamente. In questa anteprima non viene inviata al gestionale.</p>';document.querySelector('.buttons').style.display='none'}<\/script></body></html>`;
+ const blob=new Blob([page],{type:"text/html;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const win=window.open(url,"_blank");
+ if(!win){URL.revokeObjectURL(url);msg("Il browser ha bloccato la finestra. Consenti i popup per questo file e riprova.");return;}
+ win.focus();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+async function loadCloudResponses(){
+ const key=prompt("Inserisci la chiave amministratore configurata su Render (ADMIN_KEY):");
+ if(!key)return;
+ try{
+  const r=await fetch("/api/responses",{headers:{"X-Admin-Key":key}});
+  if(!r.ok)throw new Error("Accesso non autorizzato o server non disponibile");
+  const rows=await r.json();
+  const body=rows.length?rows.map(x=>`<tr><td>${esc(x.steward_name)}</td><td>${esc(x.event_name)}</td><td>${esc(x.event_date||"—")}</td><td><strong style="color:${x.answer==="SI"?"#79d9a6":"#ff9b9b"}">${x.answer==="SI"?"SÌ":"NO"}</strong></td><td>${new Date(x.answered_at).toLocaleString("it-IT")}</td></tr>`).join(""):'<tr><td colspan="5">Nessuna risposta ricevuta.</td></tr>';
+  document.getElementById("app").innerHTML=`<h2>Risposte steward ricevute</h2><p>Risposte sincronizzate dal server VELOX.</p><div class="panel" style="overflow:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Steward</th><th>Evento</th><th>Data evento</th><th>Risposta</th><th>Ricevuta il</th></tr></thead><tbody>${body}</tbody></table><p style="margin-top:18px"><button class="action" onclick="render()">Torna al gestionale</button></p></div>`;
+ }catch(e){msg(e.message||"Errore nel recupero delle risposte");}
+}
+function testNotification(){
+ const link=responseLink({id:"test",name:"Prova notifica VELOX",venue:"Test",date:"—",time:"—"},{id:"test",first:"Responsabile",last:"prova"});
+ const message=`VELOX SICUREZZA S.R.L. – SIMULAZIONE CONVOCAZIONE STEWARD\n\nCiao! Questa è una prova del sistema di notifiche VELOX.\nApri il link e seleziona SÌ o NO per testare la conferma disponibilità:\n${link}${responsibleFooter()}\n\nMessaggio dimostrativo.`;
+ window.open(`https://wa.me/393514905422?text=${encodeURIComponent(message)}`,"_blank","noopener");
+ msg("WhatsApp aperto sul numero di prova. Per inviare la simulazione premi Invia nella chat.");
+}
+function eventWhatsApp(id){
+ const ev=db.events.find(x=>x.id===id);if(!ev)return;
+ const st=(ev.stewards||[]).map(id=>db.stewards.find(x=>x.id===id)).filter(Boolean);
+ if(!st.length)return msg("Nessuno steward associato a questo evento");
+ const first=st[0];const phone=(first.phone||"").replace(/\D/g,"");const international=phone.startsWith("39")?phone:"39"+phone;
+ const link=responseLink(ev,first);
+ const message=`VELOX SICUREZZA S.R.L. – CONVOCAZIONE UFFICIALE\nEvento: ${ev.name}\nLuogo: ${ev.venue}\nIndirizzo: ${ev.address||"Da comunicare"}\nData: ${ev.date}\nConvocazione: ${ev.time}\n\nAPRI IL LINK E SELEZIONA SÌ O NO PER CONFERMARE LA DISPONIBILITÀ:\n${link}${responsibleFooter()}`;
+ window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
+ msg("Chat WhatsApp aperta per il primo steward selezionato. Invio da confermare manualmente.");
+}
+function dashboard(){
+ const count=(a)=>db[a].length;
+ document.getElementById("app").innerHTML=
+ title("Dashboard direzione","Riepilogo dei dati inseriti nella versione demo.")+
+ `<div class="cards">
+ ${[["Operatori",count("operators")],["Clienti",count("clients")],
+ ["Appalti",count("contracts")],["Postazioni",count("sites")],
+ ["Turni",count("shifts")],["Timbrature",count("attendance")],["Steward",count("stewards")],["Eventi",count("events")]].map(x=>
+ `<div class="card"><strong>${x[1]}</strong><br>${x[0]}</div>`).join("")}
+ </div><div class="panel"><h3>Benvenuto nel gestionale VELOX</h3>
+ Inserisci prima i clienti, poi gli appalti, le postazioni e gli operatori.
+ Successivamente potrai collegare turni e sostituzioni.</div>`;
+}
+function listing(type,heading,desc,fields,rows,add){
+ document.getElementById("app").innerHTML=
+ title(heading,desc)+btn("+ Aggiungi",`addForm('${type}')`)+
+ table(fields,rows||"");
+}
+function render(){
+ if(renderReplyScreen())return;
+ document.getElementById("nav").style.display="";document.querySelector("header").style.display="";document.querySelector("footer").style.display="";
+ nav();
+ if(page==="dashboard")return dashboard();
+ if(page==="operators")return listing("operators","Gestione operatori","Anagrafica personale",
+ ["Matricola","Nome","Telefono","Qualifica","Azioni"],
+ db.operators.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.first)} ${esc(x.last)}</td><td>${esc(x.phone)}</td><td>${esc(x.qualification)}</td><td><button class="action small" onclick="editOperator('${x.id}')">Modifica</button> <button class="danger" onclick="remove('operators','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="clients")return listing("clients","Gestione clienti","Anagrafica clienti",
+ ["Ragione sociale","Referente","Telefono","Email","Azioni"],
+ db.clients.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.contact)}</td><td>${esc(x.phone)}</td><td>${esc(x.email)}</td><td><button class="danger" onclick="remove('clients','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="contracts")return listing("contracts","Gestione appalti","Contratti e clienti",
+ ["Appalto","Cliente","Servizio","Indirizzo / Maps","Numero","Inizio","Fine","Azioni"],
+ db.contracts.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(db.clients.find(c=>c.id===x.client)?.name)}</td><td>${esc(x.serviceType)}</td><td>${esc(x.address)} ${x.address?`<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address)}">Apri Maps</a>`:""}</td><td>${esc(x.number)}</td><td>${esc(x.start)}</td><td>${esc(x.end)}</td><td><button class="danger" onclick="remove('contracts','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="sites")return listing("sites","Postazioni e Maps","Sedi operative collegate agli appalti",
+ ["Postazione","Appalto","Indirizzo","Operatori richiesti","Maps","Azioni"],
+ db.sites.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(db.contracts.find(c=>c.id===x.contract)?.name)}</td><td>${esc(x.address)}</td><td>${esc(x.required)}</td><td><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.address)}">Apri Maps</a></td><td><button class="danger" onclick="remove('sites','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="shifts")return listing("shifts","Pianificazione turni","Assegnazione degli operatori",
+ ["Operatore","Postazione","Data","Entrata","Uscita","Azioni"],
+ db.shifts.map(x=>`<tr><td>${esc(db.operators.find(o=>o.id===x.operator)?.first)} ${esc(db.operators.find(o=>o.id===x.operator)?.last)}</td><td>${esc(db.sites.find(s=>s.id===x.site)?.name)}</td><td>${esc(x.date)}</td><td>${esc(x.start)}</td><td>${esc(x.end)}</td><td><button class="danger" onclick="remove('shifts','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="replacements")return listing("replacements","Sostituzioni","Registro dei cambi operatore",
+ ["Turno","Operatore sostituto","Motivo","Azioni"],
+ db.replacements.map(x=>`<tr><td>${esc(x.shift)}</td><td>${esc(db.operators.find(o=>o.id===x.replacement)?.first)} ${esc(db.operators.find(o=>o.id===x.replacement)?.last)}</td><td>${esc(x.reason)}</td><td><button class="danger" onclick="remove('replacements','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="stewards")return listing("stewards","Anagrafica steward","Personale dedicato a partite ed eventi",
+ ["Nome","Telefono","Qualifica","Azioni"],
+ db.stewards.map(x=>`<tr><td>${esc(x.first)} ${esc(x.last)}</td><td>${esc(x.phone)}</td><td>${esc(x.qualification)}</td><td><button class="action small" onclick="requestSteward('${x.id}')">Richiedi disponibilità WhatsApp</button> <button class="danger" onclick="remove('stewards','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="events"){
+  document.getElementById("app").innerHTML=title("Eventi e convocazioni","Organizza eventi e invia link personali SÌ / NO per la conferma degli steward")+
+   `<div class="panel" style="border:1px solid var(--gold);margin:14px 0"><h3>Identità notifiche e recapiti responsabili</h3><p>Questi dati verranno inseriti in fondo a ogni messaggio WhatsApp di convocazione e richiesta disponibilità.</p><form id="notificationSettingsForm" onsubmit="event.preventDefault();saveNotificationSettings()"><div class="gridform">${field("Nome azienda / app","company","text",db.notificationSettings?.company||"VELOX SICUREZZA S.R.L.",true)}${field("Indirizzo pubblico del gestionale (URL) per i link steward","responseBaseUrl","url",db.notificationSettings?.responseBaseUrl||"")}<p class="form-hint">Inserisci qui l’indirizzo HTTPS del gestionale dopo averlo pubblicato online. Se lasci vuoto, il link userà l’indirizzo locale del file e non sarà raggiungibile dagli steward sui loro telefoni.</p>${field("Nome responsabile 1","responsible1","text",db.notificationSettings?.responsible1||"")}${field("Numero responsabile 1 (con prefisso, es. +39)","phone1","tel",db.notificationSettings?.phone1||"")}${field("Nome responsabile 2","responsible2","text",db.notificationSettings?.responsible2||"")}${field("Numero responsabile 2 (con prefisso, es. +39)","phone2","tel",db.notificationSettings?.phone2||"")}</div><button class="action" type="submit">Salva identità e recapiti</button></form><button class="action secondary" type="button" onclick="loadCloudResponses()">Visualizza risposte steward dal server</button><hr style="border-color:var(--line);margin:18px 0"><h3>Prova notifica sul tuo numero</h3><p>Numero destinatario di prova: <strong>351 490 5422</strong>.</p><button class="action" onclick="testNotification()">Invia prova su WhatsApp</button> <button class="action secondary" type="button" onclick="previewAvailabilityPage()">Apri pagina HTML dimostrativa SÌ / NO</button><p class="form-hint">Il link incluso nel messaggio apre questa stessa pagina HTML con i dati della prova e i pulsanti SÌ / NO. WhatsApp si apre con il testo pronto: per inviarlo davvero devi premere Invia nella chat.</p></div>`+
+   btn("+ Aggiungi",`addForm('events')`)+
+   table(["Evento","Luogo","Data","Ora","Steward","Azioni"],db.events.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.venue)}</td><td>${esc(x.date)}</td><td>${esc(x.time)}</td><td>${(x.stewards||[]).map(id=>{const a=db.stewards.find(s=>s.id===id);return a?esc(a.first+" "+a.last):""}).join(", ")}</td><td><button class="action small" onclick="eventWhatsApp('${x.id}')">Apri convocazione WhatsApp</button> <button class="danger" onclick="remove('events','${x.id}')">Elimina</button></td></tr>`).join(""));
+  return;
+ }
+ if(page==="attendance")return listing("attendance","Registro timbrature","Registrazioni di prova",
+ ["Operatore","Postazione","Data","Entrata","Uscita","Azioni"],
+ db.attendance.map(x=>`<tr><td>${esc(db.operators.find(o=>o.id===x.operator)?.first)} ${esc(db.operators.find(o=>o.id===x.operator)?.last)}</td><td>${esc(db.sites.find(s=>s.id===x.site)?.name)}</td><td>${esc(x.date)}</td><td>${esc(x.start)}</td><td>${esc(x.end)}</td><td><button class="danger" onclick="remove('attendance','${x.id}')">Elimina</button></td></tr>`).join(""));
+ if(page==="hours"){
+  const rows=db.attendance.map(x=>{
+   let a=x.start.split(":").map(Number),b=x.end.split(":").map(Number);
+   let h=(b[0]*60+b[1]-a[0]*60-a[1])/60;
+   if(h<0)h+=24;
+   let o=db.operators.find(o=>o.id===x.operator);
+   return `<tr><td>${esc(o?.first)} ${esc(o?.last)}</td><td>${esc(x.date)}</td><td>${h.toFixed(2)}</td></tr>`;
+  }).join("");
+  return document.getElementById("app").innerHTML=title("Ore lavorate","Calcolo dimostrativo dalle timbrature inserite.")+
+  table(["Operatore","Data","Ore"],rows);
+ }
+ if(page==="backup"){
+  document.getElementById("app").innerHTML=title("Backup DEMO","Esporta i dati o ripristina un backup JSON.")+
+  `<div class="panel"><button class="action" onclick="exportData()">Esporta dati JSON</button>
+  <p>Salva una copia dei tuoi dati sul dispositivo.</p>
+  <label>Importa backup JSON</label><input type="file" id="importfile" accept=".json">
+  <button class="action" onclick="importData()">Importa backup</button>
+  <hr><button class="danger" onclick="resetData()">Cancella tutti i dati demo</button></div>`;
+ }
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="velox-backup-demo.json";a.click();
+ URL.revokeObjectURL(a.href);
+}
+function importData(){
+ const f=document.getElementById("importfile").files[0];
+ if(!f)return msg("Seleziona un backup");
+ const r=new FileReader();
+ r.onload=()=>{
+ try{
+ const d=JSON.parse(r.result);
+ for(const k of Object.keys(initial))if(!Array.isArray(d[k]))throw Error();
+ db={...initial,...d};save();msg("Backup importato");
+ }catch(e){msg("File non valido")}
+ };
+ r.readAsText(f);
+}
+function resetData(){
+ if(confirm("Cancellare tutti i dati della DEMO?")){
+ db=structuredClone(initial);save();msg("Dati cancellati");
+ }
+}
+render();
+</script>
+</body>
+</html>
