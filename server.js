@@ -35,7 +35,43 @@ async function initDb() {
       answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS short_links (
+      code TEXT PRIMARY KEY,
+      payload JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
 }
+
+
+app.post("/api/short-links", async (req, res) => {
+  try {
+    const payload = req.body || {};
+    if (!payload.token || !payload.eventName || !payload.stewardName) {
+      return res.status(400).json({ error: "Dati del collegamento incompleti" });
+    }
+    const code = crypto.randomBytes(4).toString("base64url");
+    await pool.query("INSERT INTO short_links (code, payload) VALUES ($1, $2)", [code, payload]);
+    return res.status(201).json({ url: `${req.protocol}://${req.get("host")}/r/${code}`, code });
+  } catch (err) {
+    console.error("Errore creazione link breve:", err);
+    return res.status(500).json({ error: "Impossibile creare il link breve" });
+  }
+});
+
+app.get("/r/:code", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT payload FROM short_links WHERE code = $1", [req.params.code]);
+    if (!result.rowCount) return res.status(404).send("Collegamento VELOX non trovato o non valido.");
+    const encoded = Buffer.from(JSON.stringify(result.rows[0].payload), "utf8").toString("base64url");
+    return res.redirect(302, `/#risposta=${encodeURIComponent(encoded)}`);
+  } catch (err) {
+    console.error("Errore apertura link breve:", err);
+    return res.status(500).send("Errore durante l'apertura del collegamento VELOX.");
+  }
+});
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "VELOX" }));
 
