@@ -436,7 +436,7 @@ async function requestSteward(id){
  const phone=(st.phone||"").replace(/\D/g,"");
  const international=phone.startsWith("39")?phone:"39"+phone.replace(/^0/,"");
  let link;try{link=await createShortLink({name:"Richiesta disponibilità da VELOX",venue:"Da comunicare",date:"Da comunicare",time:"Da comunicare"},st);}catch(e){return msg(e.message||"Errore creazione link breve");}
- const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first},\n\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE:\n${link}\n\nNella pagina VELOX potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nLa tua risposta verrà registrata nel gestionale.\n\nGrazie.${responsibleFooter()}`;
+ const message=`VELOX SICUREZZA S.R.L. – RICHIESTA DISPONIBILITÀ\n\nCiao ${st.first},\n\n⬇️⬇️⬇️  APRI LA CONVOCAZIONE QUI SOTTO  ⬇️⬇️⬇️\n👉👉👉 CLICCA QUI PER VISUALIZZARE E RISPONDERE 👈👈👈\n🔗 ${link}\n👆 TOCCA IL LINK PER APRIRE LA PAGINA VELOX 👆\n\nNella pagina VELOX potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nLa tua risposta verrà registrata nel gestionale.\n\nGrazie.${responsibleFooter()}`;
  window.open(`https://wa.me/${international}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp aperta: controlla il destinatario e premi Invia per spedire la richiesta.");
 }
@@ -557,7 +557,7 @@ async function whatsappResponsible(who){
  let link=document.getElementById("demoPublicLink")?.value||"";
  if(!link)link=await createDemoLink();
  if(!link)return;
- const message=`VELOX SICUREZZA S.R.L. – LINK DIMOSTRATIVO\n\nCiao ${r.name}, ricevi la convocazione VELOX. Clicca qui per visualizzare la convocazione e comunicare la tua risposta:\n👉 CLICCA QUI PER VISUALIZZARE LA CONVOCAZIONE 👇\n${link}\n\nNella schermata che si aprirà potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nMessaggio dimostrativo.`;
+ const message=`VELOX SICUREZZA S.R.L. – LINK DIMOSTRATIVO\n\nCiao ${r.name}, ricevi la convocazione VELOX. Clicca qui per visualizzare la convocazione e comunicare la tua risposta:\n⬇️⬇️⬇️  APRI LA CONVOCAZIONE QUI SOTTO  ⬇️⬇️⬇️\n👉👉👉 CLICCA QUI PER VISUALIZZARE E RISPONDERE 👈👈👈\n🔗 ${link}\n👆 TOCCA IL LINK PER APRIRE LA PAGINA VELOX 👆\n\nNella schermata che si aprirà potrai scegliere:\n✅ SÌ, CONFERMO LA PRESENZA\n❌ NO, NON CONFERMO LA PRESENZA\n\nMessaggio dimostrativo.`;
  window.open(`https://wa.me/${r.phone}?text=${encodeURIComponent(message)}`,"_blank","noopener");
  msg("Chat WhatsApp di "+r.name+" aperta. Per inviare il link premi Invia.");
 }
